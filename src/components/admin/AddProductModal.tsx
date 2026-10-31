@@ -29,7 +29,7 @@ export const AddProductModal: React.FC<AddProductModalProps> = ({
   const [basePrice, setBasePrice] = useState(2999);
   const [discountPercent, setDiscountPercent] = useState(30);
   const [description, setDescription] = useState('');
-  const [imageUrl, setImageUrl] = useState('/src/assets/images/denim_mens_jacket_1792310486450.jpg');
+  const [imageUrl, setImageUrl] = useState('https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=800&q=80');
   const [sizeType, setSizeType] = useState<'apparel' | 'footwear'>('apparel');
 
   if (!isOpen) return null;

@@ -25,7 +25,7 @@ const HERO_SLIDES = [
     link: '/products',
     bg: 'from-slate-900 via-blue-950 to-indigo-950',
     accent: 'text-amber-400',
-    image: '/src/assets/images/hero_summer_fashion_1792310483786.jpg',
+    image: 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=1200&q=80',
   },
   {
     headline: 'New Ethnic Collection',
@@ -35,17 +35,17 @@ const HERO_SLIDES = [
     link: '/products?category=Ethnic+Wear',
     bg: 'from-rose-950 via-slate-900 to-slate-950',
     accent: 'text-rose-400',
-    image: '/src/assets/images/ethnic_anarkali_kurta_1792310486142.jpg',
+    image: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=1200&q=80',
   },
 ];
 
 const CATEGORY_TILES = [
-  { label: 'Men',         image: '/src/assets/images/denim_mens_jacket_1792310486450.jpg',   link: '/products?gender=Men' },
-  { label: 'Women',       image: '/src/assets/images/ethnic_anarkali_kurta_1792310486142.jpg', link: '/products?gender=Women' },
-  { label: 'Sneakers',    image: '/src/assets/images/sneaker_lifestyle_1792310484576.jpg',     link: '/products?category=Sneakers' },
-  { label: 'Footwear',    image: '/src/assets/images/footwear_sandals_collection_1792310485884.jpg', link: '/products?category=Footwear' },
-  { label: 'Ethnic Wear', image: '/src/assets/images/hero_summer_fashion_1792310483786.jpg',   link: '/products?category=Ethnic+Wear' },
-  { label: 'Casual Wear', image: '/src/assets/images/denim_mens_jacket_1792310486450.jpg',    link: '/products?category=Casual+Wear' },
+  { label: 'Men',         image: 'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=400&q=80',   link: '/products?gender=Men' },
+  { label: 'Women',       image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400&q=80', link: '/products?gender=Women' },
+  { label: 'Sneakers',    image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&q=80',   link: '/products?category=Sneakers' },
+  { label: 'Footwear',    image: 'https://images.unsplash.com/photo-1603487742131-4160ec999306?w=400&q=80', link: '/products?category=Footwear' },
+  { label: 'Ethnic Wear', image: 'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=400&q=80', link: '/products?category=Ethnic+Wear' },
+  { label: 'Casual Wear', image: 'https://images.unsplash.com/photo-1548126032-079a0fb0099d?w=400&q=80',   link: '/products?category=Casual+Wear' },
 ];
 
 function ProductCard({ product }: { product: Product }) {

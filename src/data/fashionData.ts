@@ -1,4 +1,4 @@
-export interface ProductVariant {
+﻿export interface ProductVariant {
   id: string;
   sku: string;
   size: string; // Apparel: XS, S, M, L, XL, XXL. Footwear: UK 6, 7, 8, 9, 10
@@ -86,7 +86,25 @@ export interface Order {
   trackingNumber: string;
 }
 
-// Initial Seed Products using generated high-fidelity images
+// Image helper â€” maps old local paths to production-ready Unsplash URLs
+const IMG = {
+  sneaker:   'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80',
+  sneaker2:  'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&q=80',
+  ethnic:    'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&q=80',
+  ethnic2:   'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=800&q=80',
+  denim:     'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=800&q=80',
+  denim2:    'https://images.unsplash.com/photo-1548126032-079a0fb0099d?w=800&q=80',
+  sandals:   'https://images.unsplash.com/photo-1603487742131-4160ec999306?w=800&q=80',
+  sandals2:  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80',
+  hero:      'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=1200&q=80',
+  hero2:     'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=1200&q=80',
+  kurta:     'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=800&q=80',
+  kurta2:    'https://images.unsplash.com/photo-1622219970926-23f98ab9e26e?w=800&q=80',
+  festive:   'https://images.unsplash.com/photo-1621184455862-c163dfb30e0f?w=800&q=80',
+  festive2:  'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&q=80',
+};
+
+// Initial Seed Products â€” images use permanent Unsplash CDN URLs (work on all environments)
 export const INITIAL_PRODUCTS: Product[] = [
   {
     id: 'prod-sneakers-1',
@@ -97,11 +115,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     gender: 'Unisex',
     description: 'The Puma Smashic blends classic tennis court heritage with modern street aesthetics. Features a premium synthetic leather upper, cushioned SoftFoam+ comfort sockliner, and durable rubber cupsole built for Indian urban pavements.',
     basePrice: 4299,
-    discountPercent: 45, // Selling Price = ₹2,364
-    images: [
-      '/src/assets/images/sneaker_lifestyle_1792310484576.jpg',
-      '/src/assets/images/footwear_sandals_collection_1792310485884.jpg',
-    ],
+    discountPercent: 45,
+    images: [IMG.sneaker, IMG.sneaker2],
     sizeType: 'footwear',
     rating: 4.6,
     ratingCount: 1420,
@@ -131,11 +146,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     gender: 'Women',
     description: 'Breathe elegance in this authentic hand block-printed flared Anarkali kurta crafted from 100% fine organic Indian cotton. Features delicate gotta patti work along the yoke, matching flared hemline, and a sheer organza dupatta.',
     basePrice: 3499,
-    discountPercent: 35, // Selling Price = ₹2,274
-    images: [
-      '/src/assets/images/ethnic_anarkali_kurta_1792310486142.jpg',
-      '/src/assets/images/hero_summer_fashion_1792310483786.jpg',
-    ],
+    discountPercent: 35,
+    images: [IMG.ethnic, IMG.ethnic2],
     sizeType: 'apparel',
     rating: 4.8,
     ratingCount: 890,
@@ -150,11 +162,11 @@ export const INITIAL_PRODUCTS: Product[] = [
     },
     variants: [
       { id: 'var-eth-xs', sku: 'FAB-AK-PNK-XS', size: 'XS', colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 8 },
-      { id: 'var-eth-s', sku: 'FAB-AK-PNK-S', size: 'S', colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 15 },
-      { id: 'var-eth-m', sku: 'FAB-AK-PNK-M', size: 'M', colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 28 },
-      { id: 'var-eth-l', sku: 'FAB-AK-PNK-L', size: 'L', colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 19 },
+      { id: 'var-eth-s',  sku: 'FAB-AK-PNK-S',  size: 'S',  colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 15 },
+      { id: 'var-eth-m',  sku: 'FAB-AK-PNK-M',  size: 'M',  colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 28 },
+      { id: 'var-eth-l',  sku: 'FAB-AK-PNK-L',  size: 'L',  colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 19 },
       { id: 'var-eth-xl', sku: 'FAB-AK-PNK-XL', size: 'XL', colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 10 },
-      { id: 'var-eth-xxl', sku: 'FAB-AK-PNK-XXL', size: 'XXL', colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 4 },
+      { id: 'var-eth-xxl',sku: 'FAB-AK-PNK-XXL',size: 'XXL',colorHex: '#FBCFE8', colorName: 'Blush Rose & Ivory', additionalPrice: 0, stockQuantity: 4 },
     ],
   },
   {
@@ -164,13 +176,10 @@ export const INITIAL_PRODUCTS: Product[] = [
     brand: "Levi's",
     category: 'Casual Wear',
     gender: 'Men',
-    description: 'The iconic Levi’s Trucker silhouette updated with premium dark indigo wash heavyweight denim. Features contrast amber topstitching, shank button closure, chest flap pockets, and adjustable waist tabs for a tailored fit.',
+    description: "The iconic Levi's Trucker silhouette updated with premium dark indigo wash heavyweight denim. Features contrast amber topstitching, shank button closure, chest flap pockets, and adjustable waist tabs for a tailored fit.",
     basePrice: 4999,
-    discountPercent: 30, // Selling Price = ₹3,499
-    images: [
-      '/src/assets/images/denim_mens_jacket_1792310486450.jpg',
-      '/src/assets/images/hero_summer_fashion_1792310483786.jpg',
-    ],
+    discountPercent: 30,
+    images: [IMG.denim, IMG.denim2],
     sizeType: 'apparel',
     rating: 4.7,
     ratingCount: 1120,
@@ -184,11 +193,11 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Country of Origin': 'India',
     },
     variants: [
-      { id: 'var-dnm-s', sku: 'LEV-TRK-IND-S', size: 'S', colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 14 },
-      { id: 'var-dnm-m', sku: 'LEV-TRK-IND-M', size: 'M', colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 22 },
-      { id: 'var-dnm-l', sku: 'LEV-TRK-IND-L', size: 'L', colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 35 },
+      { id: 'var-dnm-s',  sku: 'LEV-TRK-IND-S',  size: 'S',  colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 14 },
+      { id: 'var-dnm-m',  sku: 'LEV-TRK-IND-M',  size: 'M',  colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 22 },
+      { id: 'var-dnm-l',  sku: 'LEV-TRK-IND-L',  size: 'L',  colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 35 },
       { id: 'var-dnm-xl', sku: 'LEV-TRK-IND-XL', size: 'XL', colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 18 },
-      { id: 'var-dnm-xxl', sku: 'LEV-TRK-IND-XXL', size: 'XXL', colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 5 },
+      { id: 'var-dnm-xxl',sku: 'LEV-TRK-IND-XXL',size: 'XXL',colorHex: '#1E3A8A', colorName: 'Dark Indigo', additionalPrice: 0, stockQuantity: 5 },
     ],
   },
   {
@@ -200,11 +209,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     gender: 'Men',
     description: 'Built for rugged everyday endurance. Made from genuine vegetable-tanned oiled nubuck leather with breathable interwoven strap construction, adjustable brass buckle, and an anti-slip grooved rubber sole.',
     basePrice: 3295,
-    discountPercent: 40, // Selling Price = ₹1,977
-    images: [
-      '/src/assets/images/footwear_sandals_collection_1792310485884.jpg',
-      '/src/assets/images/sneaker_lifestyle_1792310484576.jpg',
-    ],
+    discountPercent: 40,
+    images: [IMG.sandals, IMG.sandals2],
     sizeType: 'footwear',
     rating: 4.5,
     ratingCount: 640,
@@ -222,7 +228,7 @@ export const INITIAL_PRODUCTS: Product[] = [
       { id: 'var-snd-uk7', sku: 'WDL-FSH-TAN-UK7', size: 'UK 7', colorHex: '#B45309', colorName: 'Rustic Tan', additionalPrice: 0, stockQuantity: 15 },
       { id: 'var-snd-uk8', sku: 'WDL-FSH-TAN-UK8', size: 'UK 8', colorHex: '#B45309', colorName: 'Rustic Tan', additionalPrice: 0, stockQuantity: 20 },
       { id: 'var-snd-uk9', sku: 'WDL-FSH-TAN-UK9', size: 'UK 9', colorHex: '#B45309', colorName: 'Rustic Tan', additionalPrice: 0, stockQuantity: 12 },
-      { id: 'var-snd-uk10', sku: 'WDL-FSH-TAN-UK10', size: 'UK 10', colorHex: '#B45309', colorName: 'Rustic Tan', additionalPrice: 0, stockQuantity: 7 },
+      { id: 'var-snd-uk10',sku: 'WDL-FSH-TAN-UK10',size: 'UK 10',colorHex: '#B45309', colorName: 'Rustic Tan', additionalPrice: 0, stockQuantity: 7 },
     ],
   },
   {
@@ -234,11 +240,8 @@ export const INITIAL_PRODUCTS: Product[] = [
     gender: 'Men',
     description: 'Celebrate Indian festivities with regal sophistication. Tailored in a rich Chanderi silk-blend fabric with intricate thread embroidery on the Mandarin collar and placket. Includes churidar pants.',
     basePrice: 3999,
-    discountPercent: 50, // Selling Price = ₹1,999
-    images: [
-      '/src/assets/images/hero_summer_fashion_1792310483786.jpg',
-      '/src/assets/images/ethnic_anarkali_kurta_1792310486142.jpg',
-    ],
+    discountPercent: 50,
+    images: [IMG.festive, IMG.festive2],
     sizeType: 'apparel',
     rating: 4.6,
     ratingCount: 512,
@@ -252,10 +255,10 @@ export const INITIAL_PRODUCTS: Product[] = [
       'Country of Origin': 'India',
     },
     variants: [
-      { id: 'var-vst-s', sku: 'VST-SLK-GLD-S', size: 'S', colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 10 },
-      { id: 'var-vst-m', sku: 'VST-SLK-GLD-M', size: 'M', colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 18 },
-      { id: 'var-vst-l', sku: 'VST-SLK-GLD-L', size: 'L', colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 14 },
-      { id: 'var-vst-xl', sku: 'VST-SLK-GLD-XL', size: 'XL', colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 8 },
+      { id: 'var-vst-s', sku: 'VST-SLK-GLD-S', size: 'S',  colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 10 },
+      { id: 'var-vst-m', sku: 'VST-SLK-GLD-M', size: 'M',  colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 18 },
+      { id: 'var-vst-l', sku: 'VST-SLK-GLD-L', size: 'L',  colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 14 },
+      { id: 'var-vst-xl',sku: 'VST-SLK-GLD-XL',size: 'XL', colorHex: '#F59E0B', colorName: 'Antique Gold & Cream', additionalPrice: 0, stockQuantity: 8 },
     ],
   },
 ];
@@ -266,7 +269,7 @@ export const INITIAL_COUPONS: Coupon[] = [
     discountType: 'FIXED',
     discountValue: 200,
     minOrderValue: 999,
-    description: 'Flat ₹200 off on fashion orders above ₹999',
+    description: 'Flat â‚¹200 off on fashion orders above â‚¹999',
   },
   {
     code: 'SUMMER20',
@@ -274,7 +277,7 @@ export const INITIAL_COUPONS: Coupon[] = [
     discountValue: 20,
     minOrderValue: 1499,
     maxDiscountAmount: 600,
-    description: '20% off up to ₹600 on carts above ₹1,499',
+    description: '20% off up to â‚¹600 on carts above â‚¹1,499',
   },
   {
     code: 'FIRSTKART',
@@ -282,7 +285,7 @@ export const INITIAL_COUPONS: Coupon[] = [
     discountValue: 15,
     minOrderValue: 799,
     maxDiscountAmount: 400,
-    description: 'Welcome offer: 15% off up to ₹400 on your first order',
+    description: 'Welcome offer: 15% off up to â‚¹400 on your first order',
   },
 ];
 
@@ -326,7 +329,7 @@ export const INITIAL_ORDERS: Order[] = [
         variantId: 'var-snk-uk8',
         productTitle: 'Puma Smashic Unisex Streetwear Sneakers',
         brand: 'Puma India',
-        image: '/src/assets/images/sneaker_lifestyle_1792310484576.jpg',
+        image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80',
         size: 'UK 8',
         colorName: 'Navy / White',
         unitPrice: 2364,

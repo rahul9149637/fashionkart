@@ -145,7 +145,7 @@ export function normalizeFlipkartProduct(
     description: desc,
     basePrice: baseMrp > 0 ? baseMrp : sell,
     discountPercent: disc,
-    images: images.length ? images : ['/src/assets/images/hero_summer_fashion_1792310483786.jpg'],
+    images: images.length ? images : ['https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80'],
     variants,
     specifications: specs,
     rating: Math.min(5, Math.max(1, Math.round(rating * 10) / 10)),
