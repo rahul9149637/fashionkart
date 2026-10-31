@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link, useNavigate, useOutletContext } from 'react-router-dom';
 import { Trash2, Plus, Minus, Tag, ShieldCheck, ShoppingBag, ArrowRight, Check, MapPin, Gift, Truck, Zap, Star } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
@@ -35,7 +35,7 @@ export function CartPage() {
       <h1 className="text-2xl font-extrabold text-slate-900 mb-6">Shopping Cart <span className="text-slate-400 text-lg font-bold">({pricing.itemsCount} {pricing.itemsCount === 1 ? 'item' : 'items'})</span></h1>
 
       <div className="grid lg:grid-cols-[1fr_380px] gap-8">
-        {/* ── Cart items ── */}
+        {/* â”€â”€ Cart items â”€â”€ */}
         <div className="space-y-4">
           {/* Delivery address banner */}
           {addr && (
@@ -44,7 +44,7 @@ export function CartPage() {
                 <MapPin className="w-5 h-5 text-blue-600 shrink-0" />
                 <div>
                   <p className="text-sm font-extrabold text-slate-900">Delivering to: {addr.recipientName}</p>
-                  <p className="text-xs text-slate-500">{addr.streetAddress}, {addr.city} — {addr.postalCode}</p>
+                  <p className="text-xs text-slate-500">{addr.streetAddress}, {addr.city} â€” {addr.postalCode}</p>
                 </div>
               </div>
               <Link to="/account" className="text-xs font-bold text-blue-600 hover:underline shrink-0 ml-3">Change</Link>
@@ -55,7 +55,7 @@ export function CartPage() {
           {pricing.shipping > 0 && (
             <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5">
               <div className="flex items-center justify-between text-sm font-bold text-amber-800 mb-2">
-                <span className="flex items-center gap-1.5"><Truck className="w-4 h-4" /> Add ₹{(999 - (pricing.subtotal - pricing.discount)).toLocaleString('en-IN')} more for FREE delivery</span>
+                <span className="flex items-center gap-1.5"><Truck className="w-4 h-4" /> Add â‚¹{(999 - (pricing.subtotal - pricing.discount)).toLocaleString('en-IN')} more for FREE delivery</span>
               </div>
               <div className="bg-amber-100 rounded-full h-2">
                 <div className="bg-amber-500 h-2 rounded-full transition-all" style={{ width: `${Math.min(100, ((pricing.subtotal - pricing.discount) / 999) * 100)}%` }} />
@@ -65,7 +65,7 @@ export function CartPage() {
           {pricing.shipping === 0 && pricing.subtotal > 0 && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5 flex items-center gap-2">
               <Check className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span className="text-sm font-extrabold text-emerald-700">You've unlocked FREE delivery! 🎉</span>
+              <span className="text-sm font-extrabold text-emerald-700">You've unlocked FREE delivery! ðŸŽ‰</span>
             </div>
           )}
 
@@ -79,7 +79,7 @@ export function CartPage() {
             return (
               <div key={item.variantId} className="bg-white border border-slate-200 rounded-2xl p-4 flex gap-4 hover:shadow-sm transition-shadow">
                 <Link to={`/products/${product.id}`} className="w-24 h-28 sm:w-28 sm:h-32 shrink-0">
-                  <img src={product.images[0]} alt={product.title} referrerPolicy="no-referrer" className="w-full h-full object-cover rounded-xl bg-slate-100" />
+                  <img src={product.images[0]} alt={product.title} referrerPolicy="no-referrer" className="w-full h-full object-cover rounded-xl bg-slate-100" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
                 </Link>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
@@ -94,8 +94,8 @@ export function CartPage() {
                     <span className="text-xs text-slate-400">{variant.colorName}</span>
                   </div>
                   <div className="flex items-baseline gap-2 mt-2">
-                    <span className="text-base font-extrabold text-slate-900 tabular-nums">₹{(unitPrice * item.quantity).toLocaleString('en-IN')}</span>
-                    {product.discountPercent > 0 && <span className="text-xs text-slate-400 line-through">₹{(product.basePrice * item.quantity).toLocaleString('en-IN')}</span>}
+                    <span className="text-base font-extrabold text-slate-900 tabular-nums">â‚¹{(unitPrice * item.quantity).toLocaleString('en-IN')}</span>
+                    {product.discountPercent > 0 && <span className="text-xs text-slate-400 line-through">â‚¹{(product.basePrice * item.quantity).toLocaleString('en-IN')}</span>}
                     {product.discountPercent > 0 && <span className="text-xs text-emerald-600 font-bold">{product.discountPercent}% off</span>}
                   </div>
                   <div className="flex items-center justify-between mt-3">
@@ -112,7 +112,7 @@ export function CartPage() {
           })}
         </div>
 
-        {/* ── Order summary ── */}
+        {/* â”€â”€ Order summary â”€â”€ */}
         <div className="space-y-4 lg:sticky lg:top-24 self-start">
           {/* Coupon */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4">
@@ -147,17 +147,17 @@ export function CartPage() {
           {/* Bill */}
           <div className="bg-white border border-slate-200 rounded-2xl p-4 space-y-3">
             <h3 className="text-sm font-extrabold text-slate-900 uppercase tracking-wider flex items-center gap-1.5"><Zap className="w-4 h-4 text-blue-600" /> Price Breakdown</h3>
-            <div className="flex justify-between text-sm text-slate-600"><span>MRP Total ({pricing.itemsCount} items)</span><span className="font-bold text-slate-900">₹{pricing.subtotal.toLocaleString('en-IN')}</span></div>
-            {pricing.discount > 0 && <div className="flex justify-between text-sm font-bold text-emerald-700"><span>Coupon Discount</span><span>− ₹{pricing.discount.toLocaleString('en-IN')}</span></div>}
-            <div className="flex justify-between text-sm text-slate-600"><span>Delivery</span><span className={`font-bold ${pricing.shipping === 0 ? 'text-emerald-600' : 'text-slate-900'}`}>{pricing.shipping === 0 ? 'FREE' : `₹${pricing.shipping}`}</span></div>
+            <div className="flex justify-between text-sm text-slate-600"><span>MRP Total ({pricing.itemsCount} items)</span><span className="font-bold text-slate-900">â‚¹{pricing.subtotal.toLocaleString('en-IN')}</span></div>
+            {pricing.discount > 0 && <div className="flex justify-between text-sm font-bold text-emerald-700"><span>Coupon Discount</span><span>âˆ’ â‚¹{pricing.discount.toLocaleString('en-IN')}</span></div>}
+            <div className="flex justify-between text-sm text-slate-600"><span>Delivery</span><span className={`font-bold ${pricing.shipping === 0 ? 'text-emerald-600' : 'text-slate-900'}`}>{pricing.shipping === 0 ? 'FREE' : `â‚¹${pricing.shipping}`}</span></div>
             <div className="border-t border-slate-200 pt-3 flex justify-between items-center">
               <span className="font-extrabold text-slate-900">Total Payable</span>
-              <span className="text-xl font-extrabold text-slate-900 tabular-nums">₹{pricing.finalTotal.toLocaleString('en-IN')}</span>
+              <span className="text-xl font-extrabold text-slate-900 tabular-nums">â‚¹{pricing.finalTotal.toLocaleString('en-IN')}</span>
             </div>
             {pricing.discount > 0 && (
               <div className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
                 <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600" />
-                <span className="text-xs font-extrabold text-emerald-700">You save ₹{pricing.discount.toLocaleString('en-IN')}!</span>
+                <span className="text-xs font-extrabold text-emerald-700">You save â‚¹{pricing.discount.toLocaleString('en-IN')}!</span>
               </div>
             )}
           </div>
@@ -171,7 +171,7 @@ export function CartPage() {
 
           <div className="flex items-center justify-center gap-1.5 text-xs text-slate-400">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            Secured by Razorpay · 256-bit SSL
+            Secured by Razorpay Â· 256-bit SSL
           </div>
         </div>
       </div>

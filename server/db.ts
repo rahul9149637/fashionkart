@@ -53,6 +53,84 @@ export interface CartLine {
   quantity: number;
 }
 
+// ─── Curated Unsplash image pool by category ─────────────────────────────────
+// These are permanent, free Unsplash URLs that always work in production.
+const CATEGORY_IMAGES: Record<string, string[]> = {
+  Sneakers:    [
+    'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=800&q=80',
+    'https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=800&q=80',
+    'https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=800&q=80',
+    'https://images.unsplash.com/photo-1584735175315-9d5df23f7c94?w=800&q=80',
+    'https://images.unsplash.com/photo-1600185365926-3a2ce3cdb9eb?w=800&q=80',
+  ],
+  Footwear:    [
+    'https://images.unsplash.com/photo-1603487742131-4160ec999306?w=800&q=80',
+    'https://images.unsplash.com/photo-1510771463146-e89e6e86560e?w=800&q=80',
+    'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&q=80',
+    'https://images.unsplash.com/photo-1520639888713-7851133b1ed0?w=800&q=80',
+  ],
+  'Ethnic Wear': [
+    'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&q=80',
+    'https://images.unsplash.com/photo-1583391733956-6c78276477e2?w=800&q=80',
+    'https://images.unsplash.com/photo-1622219970926-23f98ab9e26e?w=800&q=80',
+    'https://images.unsplash.com/photo-1621184455862-c163dfb30e0f?w=800&q=80',
+    'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=800&q=80',
+  ],
+  'Casual Wear': [
+    'https://images.unsplash.com/photo-1551537482-f2075a1d41f2?w=800&q=80',
+    'https://images.unsplash.com/photo-1548126032-079a0fb0099d?w=800&q=80',
+    'https://images.unsplash.com/photo-1516762689617-e1cffcef479d?w=800&q=80',
+    'https://images.unsplash.com/photo-1594938298603-c8148c4b4f3e?w=800&q=80',
+  ],
+  Men: [
+    'https://images.unsplash.com/photo-1529391759892-0499dc5e24f7?w=800&q=80',
+    'https://images.unsplash.com/photo-1617137968427-85924c800a22?w=800&q=80',
+    'https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&q=80',
+    'https://images.unsplash.com/photo-1490114538077-0a7f8cb49891?w=800&q=80',
+  ],
+  Women: [
+    'https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=800&q=80',
+    'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80',
+    'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=80',
+    'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=800&q=80',
+  ],
+  Accessories: [
+    'https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=800&q=80',
+    'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80',
+  ],
+};
+const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80';
+
+/**
+ * Validate an image URL and return it only if it looks like a reliable external URL.
+ * Rejects: local /src/assets/ paths, blob: URLs, data: URIs, and expired Flipkart CDN
+ * URLs (rukminim*.flixcart.com and dl.flixcart.com are time-limited signed URLs).
+ */
+function isReliableImageUrl(url: string): boolean {
+  if (!url || typeof url !== 'string') return false;
+  if (url.startsWith('/')) return false;           // any local path
+  if (url.startsWith('blob:')) return false;
+  if (url.startsWith('data:')) return false;
+  // Flipkart CDN URLs contain signed expiry tokens — unreliable after sync
+  if (url.includes('rukminim') || url.includes('flixcart.com')) return false;
+  if (!url.startsWith('http')) return false;
+  return true;
+}
+
+/**
+ * Returns a clean images array for a product.
+ * - Keeps any URL that passes isReliableImageUrl (e.g. Unsplash)
+ * - Replaces stale/broken URLs with curated category-specific images
+ * - Always returns at least one image
+ */
+function sanitizeProductImages(images: string[], category: string): string[] {
+  const good = (Array.isArray(images) ? images : []).filter(isReliableImageUrl);
+  if (good.length >= 1) return good;
+  // Pick from category pool using product title hash for variety
+  const pool = CATEGORY_IMAGES[category] || CATEGORY_IMAGES['Women'];
+  return [pool[Math.floor(Math.random() * pool.length)], pool[(Math.floor(Math.random() * pool.length) + 1) % pool.length]];
+}
+
 // In-Memory Database with atomic mutations and persistence
 class FashionKartDatabase {
   public users: User[] = [
@@ -139,7 +217,14 @@ class FashionKartDatabase {
       if (!row?.value) continue;
       const value = JSON.parse(row.value);
       if (collection === 'users') this.users = value;
-      if (collection === 'products') this.products = value;
+      if (collection === 'products') {
+        // Sanitize image URLs: replace any broken local paths or expired
+        // Flipkart CDN URLs with safe Unsplash fallbacks
+        this.products = (value as Product[]).map(p => ({
+          ...p,
+          images: sanitizeProductImages(p.images, p.category),
+        }));
+      }
       if (collection === 'coupons') this.coupons = value;
       if (collection === 'addresses') this.addresses = value;
       if (collection === 'orders') this.orders = value;
@@ -148,7 +233,6 @@ class FashionKartDatabase {
       if (collection === 'searchLogs') this.searchLogs = value;
       if (collection === 'verifiedPayments') this.verifiedPayments = value;
       if (collection === 'chatSessions') {
-        // Restore Map from serialized array
         this.chatSessions = new Map((value as any[]).map((s: any) => [s.id, s]));
       }
     }

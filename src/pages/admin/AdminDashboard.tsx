@@ -1,6 +1,6 @@
-/**
- * AdminDashboard — Single unified admin page.
- * Tabs: Overview · Orders · Products · Inventory · Coupons · Flipkart Sync
+﻿/**
+ * AdminDashboard â€” Single unified admin page.
+ * Tabs: Overview Â· Orders Â· Products Â· Inventory Â· Coupons Â· Flipkart Sync
  * Accessible at /admin (requires ADMIN or MERCHANT role)
  */
 import React, { useState, useEffect } from 'react';
@@ -16,7 +16,7 @@ import { useFashionKart } from '../../context/FashionKartContext';
 import { Order } from '../../data/fashionData';
 import { AddProductModal } from '../../components/admin/AddProductModal';
 
-// ─── Tab type ─────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Tab type â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 type Tab = 'overview' | 'orders' | 'products' | 'inventory' | 'coupons' | 'flipkart';
 
 const TABS: { id: Tab; label: string; icon: React.ElementType; badge?: () => number }[] = [
@@ -40,7 +40,7 @@ const STATUS_COLOR: Record<string, string> = {
   CANCELLED:        'text-rose-400 bg-rose-900/30 border-rose-700/40',
 };
 
-// ─── Flipkart categories ───────────────────────────────────────────────────────
+// â”€â”€â”€ Flipkart categories â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 const FK_CATS = [
   { id: 'clo/ash', label: 'Topwear (All)' },
   { id: 'clo/cfv', label: 'Kurtas & Ethnic Sets' },
@@ -87,12 +87,12 @@ export function AdminDashboard() {
       .then(r => r.json()).then(d => { if (d.success) setEvents(d.events); }).catch(() => {});
   }, [authToken, tab]);
 
-  // ── Computed KPIs ────────────────────────────────────────────────────────────
+  // â”€â”€ Computed KPIs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const revenue       = orders.filter(o => o.paymentStatus === 'PAID').reduce((s, o) => s + o.totalAmount, 0);
   const pendingCount  = orders.filter(o => ['CONFIRMED','PROCESSING'].includes(o.orderStatus)).length;
   const lowStockCount = products.flatMap(p => p.variants).filter(v => v.stockQuantity <= 5).length;
 
-  // ── Orders ───────────────────────────────────────────────────────────────────
+  // â”€â”€ Orders â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const PER_O = 15;
   const filteredOrders = orders.filter(o => {
     const q = orderSearch.toLowerCase();
@@ -103,7 +103,7 @@ export function AdminDashboard() {
   const pagedOrders = filteredOrders.slice((orderPage - 1) * PER_O, orderPage * PER_O);
   const orderTotalPages = Math.ceil(filteredOrders.length / PER_O);
 
-  // ── Products ─────────────────────────────────────────────────────────────────
+  // â”€â”€ Products â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const PER_P = 20;
   const filteredProducts = products.filter(p => {
     const q = productSearch.toLowerCase();
@@ -112,7 +112,7 @@ export function AdminDashboard() {
   const pagedProducts = filteredProducts.slice((productPage - 1) * PER_P, productPage * PER_P);
   const productTotalPages = Math.ceil(filteredProducts.length / PER_P);
 
-  // ── Flipkart sync ────────────────────────────────────────────────────────────
+  // â”€â”€ Flipkart sync â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const doFkSync = async () => {
     setFkSyncing(true); setFkResult(null); setFkError(null);
     try {
@@ -146,7 +146,7 @@ export function AdminDashboard() {
     setFkResult({ message: 'Cache cleared. Next sync will fetch fresh data.' });
   };
 
-  // ── Sidebar nav item ─────────────────────────────────────────────────────────
+  // â”€â”€ Sidebar nav item â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const NavItem = ({ item }: { item: typeof TABS[number] }) => {
     const Icon = item.icon;
     const active = tab === item.id;
@@ -171,7 +171,7 @@ export function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-slate-950 flex font-sans">
-      {/* ─────────────────────────────────────────────────────── Sidebar */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Sidebar */}
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-56 shrink-0 bg-slate-900 border-r border-slate-800/80">
         {/* Logo */}
@@ -234,7 +234,7 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────── Main */}
+      {/* â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Main */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top bar */}
         <header className="h-14 bg-slate-900 border-b border-slate-800/80 flex items-center justify-between px-4 sm:px-6 shrink-0 sticky top-0 z-30">
@@ -261,13 +261,13 @@ export function AdminDashboard() {
         {/* Content */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">
 
-          {/* ═══════════════════════ TAB: OVERVIEW ══════════════════════════ */}
+          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TAB: OVERVIEW â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
           {tab === 'overview' && (
             <div className="space-y-6 max-w-screen-xl">
               {/* KPI cards */}
               <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
                 {[
-                  { label: 'Gross Revenue',  value: `₹${revenue.toLocaleString('en-IN')}`, sub: 'Paid orders only', icon: DollarSign, color: 'bg-emerald-900/40 text-emerald-400' },
+                  { label: 'Gross Revenue',  value: `â‚¹${revenue.toLocaleString('en-IN')}`, sub: 'Paid orders only', icon: DollarSign, color: 'bg-emerald-900/40 text-emerald-400' },
                   { label: 'Total Orders',   value: orders.length,                          sub: 'All time',         icon: ShoppingCart, color: 'bg-blue-900/40 text-blue-400' },
                   { label: 'Pending',        value: pendingCount,                           sub: 'Awaiting dispatch',icon: Clock,        color: 'bg-amber-900/40 text-amber-400' },
                   { label: 'Products',       value: products.length,                        sub: `${lowStockCount} low stock`, icon: Package, color: 'bg-violet-900/40 text-violet-400' },
@@ -297,10 +297,10 @@ export function AdminDashboard() {
                         <div key={o.id} className="flex items-center justify-between px-5 py-3 hover:bg-slate-800/40 transition-colors">
                           <div>
                             <p className="font-mono font-extrabold text-white text-xs">{o.orderNumber}</p>
-                            <p className="text-xs text-slate-400">{o.shippingAddress.recipientName} · {o.shippingAddress.city}</p>
+                            <p className="text-xs text-slate-400">{o.shippingAddress.recipientName} Â· {o.shippingAddress.city}</p>
                           </div>
                           <div className="text-right">
-                            <p className="font-extrabold text-white text-sm tabular-nums">₹{o.totalAmount.toLocaleString('en-IN')}</p>
+                            <p className="font-extrabold text-white text-sm tabular-nums">â‚¹{o.totalAmount.toLocaleString('en-IN')}</p>
                             <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${STATUS_COLOR[o.orderStatus] || 'text-slate-400 bg-slate-800 border-slate-700'}`}>{o.orderStatus}</span>
                           </div>
                         </div>
@@ -322,7 +322,7 @@ export function AdminDashboard() {
                           const low = p.variants.filter(v => v.stockQuantity <= 5);
                           return (
                             <div key={p.id} className="flex items-center gap-3 px-5 py-3 hover:bg-slate-800/40">
-                              <img src={p.images[0]} alt={p.title} referrerPolicy="no-referrer" className="w-10 h-10 rounded-lg object-cover bg-slate-700 shrink-0" />
+                              <img src={p.images[0]} alt={p.title} referrerPolicy="no-referrer" className="w-10 h-10 rounded-lg object-cover bg-slate-700 shrink-0" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-bold text-white truncate">{p.title}</p>
                                 <p className="text-xs text-slate-400">{p.brand}</p>
@@ -357,7 +357,7 @@ export function AdminDashboard() {
                         <div key={cat}>
                           <div className="flex justify-between text-sm mb-1.5">
                             <span className="text-slate-300 font-semibold">{cat}</span>
-                            <span className="text-white font-extrabold tabular-nums">₹{rev.toLocaleString('en-IN')}</span>
+                            <span className="text-white font-extrabold tabular-nums">â‚¹{rev.toLocaleString('en-IN')}</span>
                           </div>
                           <div className="bg-slate-900 rounded-full h-2">
                             <div className="bg-blue-600 h-2 rounded-full transition-all" style={{ width: `${(rev / max) * 100}%` }} />
@@ -371,7 +371,7 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: ORDERS ═══════════════════════════ */}
+          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TAB: ORDERS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
           {tab === 'orders' && (
             <div className="space-y-4 max-w-screen-xl">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -379,7 +379,7 @@ export function AdminDashboard() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input value={orderSearch} onChange={e => { setOrderSearch(e.target.value); setOrderPage(1); }} placeholder="Order # or customer…" className="pl-9 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 w-48" />
+                    <input value={orderSearch} onChange={e => { setOrderSearch(e.target.value); setOrderPage(1); }} placeholder="Order # or customerâ€¦" className="pl-9 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 w-48" />
                   </div>
                   <select value={orderFilter} onChange={e => { setOrderFilter(e.target.value); setOrderPage(1); }} className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white focus:outline-none focus:border-blue-500 cursor-pointer">
                     <option value="ALL">All Statuses</option>
@@ -419,7 +419,7 @@ export function AdminDashboard() {
                               {o.items.map(i => `${i.productTitle} (${i.size})`).join(', ')}
                             </td>
                             <td className="px-5 py-3">
-                              <p className="font-extrabold text-white tabular-nums">₹{o.totalAmount.toLocaleString('en-IN')}</p>
+                              <p className="font-extrabold text-white tabular-nums">â‚¹{o.totalAmount.toLocaleString('en-IN')}</p>
                               <p className="text-xs text-slate-500">{o.paymentMethod.replace('RAZORPAY_', '')}</p>
                             </td>
                             <td className="px-5 py-3">
@@ -449,7 +449,7 @@ export function AdminDashboard() {
                 </div>
                 {orderTotalPages > 1 && (
                   <div className="flex items-center justify-between px-5 py-3 border-t border-slate-700 text-sm">
-                    <span className="text-slate-400">{filteredOrders.length} orders · page {orderPage}/{orderTotalPages}</span>
+                    <span className="text-slate-400">{filteredOrders.length} orders Â· page {orderPage}/{orderTotalPages}</span>
                     <div className="flex gap-2">
                       <button disabled={orderPage === 1} onClick={() => setOrderPage(p => p - 1)} className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40 cursor-pointer">Prev</button>
                       <button disabled={orderPage === orderTotalPages} onClick={() => setOrderPage(p => p + 1)} className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40 cursor-pointer">Next</button>
@@ -460,7 +460,7 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: PRODUCTS ═════════════════════════ */}
+          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TAB: PRODUCTS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
           {tab === 'products' && (
             <div className="space-y-4 max-w-screen-xl">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -468,7 +468,7 @@ export function AdminDashboard() {
                 <div className="flex items-center gap-2">
                   <div className="relative">
                     <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <input value={productSearch} onChange={e => { setProductSearch(e.target.value); setProductPage(1); }} placeholder="Search products…" className="pl-9 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 w-48" />
+                    <input value={productSearch} onChange={e => { setProductSearch(e.target.value); setProductPage(1); }} placeholder="Search productsâ€¦" className="pl-9 pr-3 py-2 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 w-48" />
                   </div>
                   <button onClick={() => setShowAddProduct(true)} className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-extrabold rounded-xl transition-colors cursor-pointer">
                     <Plus className="w-4 h-4" /> Add Product
@@ -502,7 +502,7 @@ export function AdminDashboard() {
                               <tr key={p.id} className="hover:bg-slate-800/40 transition-colors">
                                 <td className="px-5 py-3">
                                   <div className="flex items-center gap-3">
-                                    <img src={p.images[0]} alt={p.title} referrerPolicy="no-referrer" className="w-10 h-10 rounded-lg object-cover bg-slate-700 shrink-0" />
+                                    <img src={p.images[0]} alt={p.title} referrerPolicy="no-referrer" className="w-10 h-10 rounded-lg object-cover bg-slate-700 shrink-0" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
                                     <div>
                                       <p className="font-semibold text-white text-xs line-clamp-1">{p.title}</p>
                                       <p className="text-xs text-slate-400">{p.brand}</p>
@@ -516,13 +516,13 @@ export function AdminDashboard() {
                                 <td className="px-5 py-3">
                                   {isEd
                                     ? <input type="number" value={editPricing.basePrice} onChange={e => setEditPricing(f => ({...f, basePrice: Number(e.target.value)}))} className="w-24 px-2 py-1 bg-slate-900 border border-slate-600 rounded text-xs text-white" />
-                                    : <span className="font-bold text-white tabular-nums">₹{p.basePrice.toLocaleString('en-IN')}</span>
+                                    : <span className="font-bold text-white tabular-nums">â‚¹{p.basePrice.toLocaleString('en-IN')}</span>
                                   }
                                 </td>
                                 <td className="px-5 py-3">
                                   {isEd
                                     ? <div className="flex items-center gap-1"><input type="number" min={0} max={90} value={editPricing.discountPercent} onChange={e => setEditPricing(f => ({...f, discountPercent: Number(e.target.value)}))} className="w-16 px-2 py-1 bg-slate-900 border border-slate-600 rounded text-xs text-white" /><span className="text-xs text-slate-400">%</span></div>
-                                    : <span className="font-extrabold text-emerald-400 tabular-nums">₹{sellPrice.toLocaleString('en-IN')} <span className="text-slate-500 font-normal">({p.discountPercent}% off)</span></span>
+                                    : <span className="font-extrabold text-emerald-400 tabular-nums">â‚¹{sellPrice.toLocaleString('en-IN')} <span className="text-slate-500 font-normal">({p.discountPercent}% off)</span></span>
                                   }
                                 </td>
                                 <td className="px-5 py-3">
@@ -533,7 +533,7 @@ export function AdminDashboard() {
                                   <p className="text-[10px] text-slate-500">{p.variants.length} sizes</p>
                                 </td>
                                 <td className="px-5 py-3 text-center">
-                                  <span className="text-amber-400 font-bold text-xs">★ {p.rating}</span>
+                                  <span className="text-amber-400 font-bold text-xs">â˜… {p.rating}</span>
                                   <p className="text-[10px] text-slate-500">({p.ratingCount})</p>
                                 </td>
                                 <td className="px-5 py-3 text-right">
@@ -554,7 +554,7 @@ export function AdminDashboard() {
                 </div>
                 {productTotalPages > 1 && (
                   <div className="flex items-center justify-between px-5 py-3 border-t border-slate-700 text-sm">
-                    <span className="text-slate-400">{filteredProducts.length} products · page {productPage}/{productTotalPages}</span>
+                    <span className="text-slate-400">{filteredProducts.length} products Â· page {productPage}/{productTotalPages}</span>
                     <div className="flex gap-2">
                       <button disabled={productPage === 1} onClick={() => setProductPage(p => p - 1)} className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40 cursor-pointer">Prev</button>
                       <button disabled={productPage === productTotalPages} onClick={() => setProductPage(p => p + 1)} className="px-3 py-1.5 border border-slate-700 rounded-lg text-slate-300 hover:bg-slate-800 disabled:opacity-40 cursor-pointer">Next</button>
@@ -566,7 +566,7 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: INVENTORY ════════════════════════ */}
+          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TAB: INVENTORY â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
           {tab === 'inventory' && (
             <div className="space-y-4 max-w-screen-xl">
               <div className="flex items-center justify-between">
@@ -582,7 +582,7 @@ export function AdminDashboard() {
                 return (
                   <div key={p.id} className={`bg-slate-800/60 border rounded-2xl p-5 ${hasLow ? 'border-rose-700/40' : 'border-slate-700/60'}`}>
                     <div className="flex items-center gap-3 mb-4 pb-3 border-b border-slate-700">
-                      <img src={p.images[0]} alt={p.title} referrerPolicy="no-referrer" className="w-11 h-11 rounded-xl object-cover bg-slate-700 shrink-0" />
+                      <img src={p.images[0]} alt={p.title} referrerPolicy="no-referrer" className="w-11 h-11 rounded-xl object-cover bg-slate-700 shrink-0" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-extrabold text-blue-400 uppercase tracking-wider">{p.brand}</p>
                         <p className="font-bold text-white truncate">{p.title}</p>
@@ -613,7 +613,7 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: COUPONS ══════════════════════════ */}
+          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TAB: COUPONS â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
           {tab === 'coupons' && (
             <div className="space-y-5 max-w-screen-xl">
               <div className="flex items-center justify-between">
@@ -639,13 +639,13 @@ export function AdminDashboard() {
                       </div>
                       <p className="text-sm text-slate-300 mb-3">{c.description}</p>
                       <div className="text-xs font-mono text-slate-400 space-y-1">
-                        <div className="flex justify-between"><span>Discount</span><span className="text-white font-bold">{c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : `₹${c.discountValue}`}</span></div>
-                        <div className="flex justify-between"><span>Min Order</span><span className="text-white">₹{c.minOrderValue.toLocaleString('en-IN')}</span></div>
-                        {c.maxDiscountAmount && <div className="flex justify-between"><span>Max Cap</span><span className="text-white">₹{c.maxDiscountAmount.toLocaleString('en-IN')}</span></div>}
+                        <div className="flex justify-between"><span>Discount</span><span className="text-white font-bold">{c.discountType === 'PERCENTAGE' ? `${c.discountValue}%` : `â‚¹${c.discountValue}`}</span></div>
+                        <div className="flex justify-between"><span>Min Order</span><span className="text-white">â‚¹{c.minOrderValue.toLocaleString('en-IN')}</span></div>
+                        {c.maxDiscountAmount && <div className="flex justify-between"><span>Max Cap</span><span className="text-white">â‚¹{c.maxDiscountAmount.toLocaleString('en-IN')}</span></div>}
                       </div>
                       <div className="mt-4 pt-3 border-t border-slate-700 grid grid-cols-2 gap-3 text-center">
                         <div><p className="text-2xl font-extrabold text-white">{used}</p><p className="text-xs text-slate-400">Times Used</p></div>
-                        <div><p className="text-2xl font-extrabold text-emerald-400 tabular-nums">₹{saved.toLocaleString('en-IN')}</p><p className="text-xs text-slate-400">Total Saved</p></div>
+                        <div><p className="text-2xl font-extrabold text-emerald-400 tabular-nums">â‚¹{saved.toLocaleString('en-IN')}</p><p className="text-xs text-slate-400">Total Saved</p></div>
                       </div>
                     </div>
                   );
@@ -653,20 +653,20 @@ export function AdminDashboard() {
               </div>
 
               <div className="bg-slate-800/40 border border-slate-700/40 rounded-2xl p-4 text-sm text-slate-400">
-                <p className="font-bold text-slate-300 mb-1">ℹ️ Adding New Coupons</p>
+                <p className="font-bold text-slate-300 mb-1">â„¹ï¸ Adding New Coupons</p>
                 <p>Coupons are server-validated. To add new codes, update <code className="text-slate-200 font-mono bg-slate-800 px-1.5 py-0.5 rounded">INITIAL_COUPONS</code> in <code className="text-slate-200 font-mono bg-slate-800 px-1.5 py-0.5 rounded">src/data/fashionData.ts</code> and restart the server.</p>
               </div>
             </div>
           )}
 
-          {/* ═══════════════════════ TAB: FLIPKART SYNC ════════════════════ */}
+          {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• TAB: FLIPKART SYNC â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
           {tab === 'flipkart' && (
             <div className="space-y-5 max-w-screen-lg">
               <div className="flex items-center gap-3">
                 <Globe className="w-6 h-6 text-blue-400" />
                 <div>
                   <h2 className="font-extrabold text-white text-lg">Flipkart Live Catalog Sync</h2>
-                  <p className="text-sm text-slate-400">Import real Flipkart products via RapidAPI — {products.length} products in catalog</p>
+                  <p className="text-sm text-slate-400">Import real Flipkart products via RapidAPI â€” {products.length} products in catalog</p>
                 </div>
               </div>
 
@@ -691,7 +691,7 @@ export function AdminDashboard() {
                     </div>
                   </div>
                   <button onClick={doFkSync} disabled={fkSyncing} className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm rounded-xl disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition-colors">
-                    {fkSyncing ? <><RefreshCw className="w-4 h-4 animate-spin" /> Fetching from Flipkart…</> : <><Download className="w-4 h-4" /> Sync {fkMax} Products</>}
+                    {fkSyncing ? <><RefreshCw className="w-4 h-4 animate-spin" /> Fetching from Flipkartâ€¦</> : <><Download className="w-4 h-4" /> Sync {fkMax} Products</>}
                   </button>
                 </div>
 
@@ -703,7 +703,7 @@ export function AdminDashboard() {
                     Free RapidAPI tier has limited monthly quota. Sync all uses ~6 calls.
                   </div>
                   <button onClick={doFkSyncAll} disabled={fkAllLoading} className="w-full py-3 bg-amber-600 hover:bg-amber-500 text-white font-extrabold text-sm rounded-xl disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer transition-colors">
-                    {fkAllLoading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Syncing all…</> : <><Zap className="w-4 h-4" /> Sync All 6 Categories</>}
+                    {fkAllLoading ? <><RefreshCw className="w-4 h-4 animate-spin" /> Syncing allâ€¦</> : <><Zap className="w-4 h-4" /> Sync All 6 Categories</>}
                   </button>
                   <button onClick={doFkClearCache} className="w-full py-2.5 border border-slate-700 text-slate-400 hover:text-white hover:border-slate-500 text-sm font-semibold rounded-xl transition-colors cursor-pointer">
                     Clear API Cache
@@ -743,7 +743,7 @@ export function AdminDashboard() {
                       {fkResult.imported.map((p: any) => (
                         <div key={p.id} className="flex justify-between text-xs text-slate-300 bg-slate-900/50 px-3 py-1.5 rounded-lg">
                           <span className="truncate max-w-[70%]">{p.title}</span>
-                          <span className="font-mono text-emerald-400 ml-2 shrink-0">₹{p.price?.toLocaleString('en-IN')}</span>
+                          <span className="font-mono text-emerald-400 ml-2 shrink-0">â‚¹{p.price?.toLocaleString('en-IN')}</span>
                         </div>
                       ))}
                     </div>

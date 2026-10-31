@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Heart, Trash2, ShoppingBag, Star } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
@@ -30,7 +30,7 @@ export function WishlistPage() {
         My Wishlist
         <span className="text-slate-400 text-lg font-bold">({wishlisted.length} items)</span>
       </h1>
-      <p className="text-sm text-slate-500 mb-8">Saved items — add them to cart before they sell out!</p>
+      <p className="text-sm text-slate-500 mb-8">Saved items â€” add them to cart before they sell out!</p>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
         {wishlisted.map(prod => {
@@ -38,7 +38,7 @@ export function WishlistPage() {
           return (
             <div key={prod.id} className="group bg-white border border-slate-200 rounded-2xl overflow-hidden hover:shadow-xl transition-all flex flex-col">
               <div className="relative aspect-[3/4] bg-slate-100 overflow-hidden cursor-pointer" onClick={() => navigate(`/products/${prod.id}`)}>
-                <img src={prod.images[0]} alt={prod.title} referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                <img src={prod.images[0]} alt={prod.title} referrerPolicy="no-referrer" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
                 {prod.discountPercent > 0 && (
                   <span className="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">{prod.discountPercent}% OFF</span>
                 )}
@@ -57,8 +57,8 @@ export function WishlistPage() {
                   <p className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">{prod.brand}</p>
                   <h3 onClick={() => navigate(`/products/${prod.id}`)} className="text-sm font-semibold text-slate-900 mt-0.5 line-clamp-2 leading-snug cursor-pointer hover:text-blue-600">{prod.title}</h3>
                   <div className="flex items-baseline gap-1.5 mt-2">
-                    <span className="font-extrabold text-slate-900 tabular-nums">₹{price.toLocaleString('en-IN')}</span>
-                    {prod.discountPercent > 0 && <span className="text-xs text-slate-400 line-through">₹{prod.basePrice.toLocaleString('en-IN')}</span>}
+                    <span className="font-extrabold text-slate-900 tabular-nums">â‚¹{price.toLocaleString('en-IN')}</span>
+                    {prod.discountPercent > 0 && <span className="text-xs text-slate-400 line-through">â‚¹{prod.basePrice.toLocaleString('en-IN')}</span>}
                   </div>
                 </div>
                 <button

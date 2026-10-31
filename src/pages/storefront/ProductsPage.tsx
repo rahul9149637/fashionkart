@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
 import { Product } from '../../data/fashionData';
+import { ProductImage } from '../../components/storefront/ProductImage';
 
 const CATEGORIES = ['All', 'Men', 'Women', 'Sneakers', 'Footwear', 'Ethnic Wear', 'Casual Wear', 'Accessories'];
 const GENDERS    = ['All', 'Men', 'Women', 'Unisex'];
@@ -35,6 +36,7 @@ function ProductCard({ product }: { product: Product }) {
           alt={product.title}
           referrerPolicy="no-referrer"
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onError={e => { (e.target as HTMLImageElement).src = `https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
         />
         {product.discountPercent > 0 && (
           <span className="absolute top-2 left-2 bg-rose-600 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full">

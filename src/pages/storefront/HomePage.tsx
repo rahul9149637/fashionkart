@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ChevronRight, Star, Zap, Clock, ArrowRight, Sparkles,
@@ -65,6 +65,7 @@ function ProductCard({ product }: { product: Product }) {
           src={product.images[0]}
           alt={product.title}
           referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
         />
         {product.discountPercent > 0 && (
@@ -105,9 +106,9 @@ function ProductCard({ product }: { product: Product }) {
         </div>
         <div className="mt-3">
           <div className="flex items-baseline gap-2">
-            <span className="text-base font-extrabold text-slate-900 tabular-nums">₹{price.toLocaleString('en-IN')}</span>
+            <span className="text-base font-extrabold text-slate-900 tabular-nums">â‚¹{price.toLocaleString('en-IN')}</span>
             {product.discountPercent > 0 && (
-              <span className="text-xs text-slate-400 line-through tabular-nums">₹{product.basePrice.toLocaleString('en-IN')}</span>
+              <span className="text-xs text-slate-400 line-through tabular-nums">â‚¹{product.basePrice.toLocaleString('en-IN')}</span>
             )}
           </div>
           <button
@@ -143,7 +144,7 @@ export function HomePage() {
 
   return (
     <div className="bg-slate-50">
-      {/* ── Hero Banner ── */}
+      {/* â”€â”€ Hero Banner â”€â”€ */}
       <section className="relative overflow-hidden">
         <div className={`bg-gradient-to-r ${hero.bg} transition-all duration-700`}>
           <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -177,6 +178,7 @@ export function HomePage() {
                   src={hero.image}
                   alt={hero.headline}
                   referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                   className="w-full h-[480px] object-cover rounded-2xl shadow-2xl"
                 />
               </div>
@@ -195,7 +197,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── Category grid ── */}
+      {/* â”€â”€ Category grid â”€â”€ */}
       <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="flex items-center justify-between mb-6">
           <h2 className="text-xl font-extrabold text-slate-900">Shop by Category</h2>
@@ -215,6 +217,7 @@ export function HomePage() {
                   src={cat.image}
                   alt={cat.label}
                   referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                   className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                 />
               </div>
@@ -224,7 +227,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── Deals of the Day ── */}
+      {/* â”€â”€ Deals of the Day â”€â”€ */}
       {deals.length > 0 && (
         <section className="bg-white py-12 border-y border-slate-200">
           <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -237,7 +240,7 @@ export function HomePage() {
                     Ends in {countdown}
                   </div>
                 </div>
-                <p className="text-sm text-slate-500 mt-1">Today's best discounts — hurry before they sell out</p>
+                <p className="text-sm text-slate-500 mt-1">Today's best discounts â€” hurry before they sell out</p>
               </div>
               <Link to="/products" className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1">
                 View All <ChevronRight className="w-4 h-4" />
@@ -250,7 +253,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* ── Promo strip ── */}
+      {/* â”€â”€ Promo strip â”€â”€ */}
       <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="bg-gradient-to-r from-indigo-700 via-blue-700 to-indigo-800 rounded-2xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xl overflow-hidden relative">
           <div className="absolute right-0 inset-y-0 w-40 opacity-10 flex items-center justify-center">
@@ -259,7 +262,7 @@ export function HomePage() {
           <div>
             <p className="text-indigo-200 text-xs font-bold uppercase tracking-widest mb-1">Exclusive Offer</p>
             <h3 className="text-white font-extrabold text-2xl">Use code <span className="font-mono bg-white/10 px-2 py-0.5 rounded text-amber-300">FASHION200</span></h3>
-            <p className="text-indigo-200 text-sm mt-1">Flat ₹200 off on orders above ₹999 — first order special</p>
+            <p className="text-indigo-200 text-sm mt-1">Flat â‚¹200 off on orders above â‚¹999 â€” first order special</p>
           </div>
           <Link
             to="/products"
@@ -270,7 +273,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* ── New Arrivals ── */}
+      {/* â”€â”€ New Arrivals â”€â”€ */}
       {newArrivals.length > 0 && (
         <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
           <div className="flex items-center justify-between mb-6">
@@ -290,7 +293,7 @@ export function HomePage() {
         </section>
       )}
 
-      {/* ── Featured ── */}
+      {/* â”€â”€ Featured â”€â”€ */}
       {featured.length > 0 && (
         <section className="bg-white border-t border-slate-200 py-12">
           <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -299,7 +302,7 @@ export function HomePage() {
                 <h2 className="text-xl font-extrabold text-slate-900 flex items-center gap-2">
                   <TrendingUp className="w-5 h-5 text-blue-600" /> Trending Now
                 </h2>
-                <p className="text-sm text-slate-500 mt-0.5">Editor's picks — the best sellers this week</p>
+                <p className="text-sm text-slate-500 mt-0.5">Editor's picks â€” the best sellers this week</p>
               </div>
               <Link to="/products" className="text-sm font-bold text-blue-600 hover:underline flex items-center gap-1">
                 View All <ChevronRight className="w-4 h-4" />
@@ -312,12 +315,12 @@ export function HomePage() {
         </section>
       )}
 
-      {/* ── Trust section ── */}
+      {/* â”€â”€ Trust section â”€â”€ */}
       <section className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid sm:grid-cols-3 gap-6">
           {[
             { icon: ShieldCheck, title: '100% Authentic Products', desc: 'Every product sourced directly from brands and verified sellers. No counterfeits, guaranteed.' },
-            { icon: Truck, title: 'Pan-India Fast Delivery', desc: 'Ships to 15,000+ pincodes. Free delivery on orders above ₹999 via BlueDart & Delhivery.' },
+            { icon: Truck, title: 'Pan-India Fast Delivery', desc: 'Ships to 15,000+ pincodes. Free delivery on orders above â‚¹999 via BlueDart & Delhivery.' },
             { icon: RefreshCw, title: 'Easy 7-Day Returns', desc: 'Changed your mind? Return or exchange within 7 days of delivery, no questions asked.' },
           ].map(({ icon: Icon, title, desc }) => (
             <div key={title} className="bg-white border border-slate-200 rounded-2xl p-6 hover:shadow-md transition-shadow">

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+﻿import React, { useState, useMemo } from 'react';
 import {
   SlidersHorizontal,
   Star,
@@ -191,6 +191,7 @@ export const MobileCategoriesScreen: React.FC<MobileCategoriesScreenProps> = ({
                     src={prod.images[0]}
                     alt={prod.title}
                     referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                     className="w-full h-full object-cover group-hover:scale-102 transition-transform duration-300"
                   />
 
@@ -235,10 +236,10 @@ export const MobileCategoriesScreen: React.FC<MobileCategoriesScreenProps> = ({
                   <div className="mt-2 pt-1 border-t border-slate-100">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-extrabold text-sm text-slate-900 tabular-nums">
-                        ₹{effectivePrice.toLocaleString('en-IN')}
+                        â‚¹{effectivePrice.toLocaleString('en-IN')}
                       </span>
                       <span className="text-[10px] text-slate-400 line-through tabular-nums">
-                        ₹{prod.basePrice}
+                        â‚¹{prod.basePrice}
                       </span>
                     </div>
 
@@ -278,8 +279,8 @@ export const MobileCategoriesScreen: React.FC<MobileCategoriesScreenProps> = ({
               {/* Price Filter Slider */}
               <div className="mt-5">
                 <div className="flex justify-between items-center mb-1">
-                  <label className="text-xs font-bold text-slate-800">Max Price (₹)</label>
-                  <span className="text-xs font-bold text-blue-600">₹{priceRange.toLocaleString('en-IN')}</span>
+                  <label className="text-xs font-bold text-slate-800">Max Price (â‚¹)</label>
+                  <span className="text-xs font-bold text-blue-600">â‚¹{priceRange.toLocaleString('en-IN')}</span>
                 </div>
                 <input
                   type="range"
@@ -291,8 +292,8 @@ export const MobileCategoriesScreen: React.FC<MobileCategoriesScreenProps> = ({
                   className="w-full accent-blue-600"
                 />
                 <div className="flex justify-between text-[10px] text-slate-400 mt-1">
-                  <span>₹1,000</span>
-                  <span>₹6,000</span>
+                  <span>â‚¹1,000</span>
+                  <span>â‚¹6,000</span>
                 </div>
               </div>
 

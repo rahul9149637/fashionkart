@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Star, Heart, ShoppingBag, Ruler, Truck, ShieldCheck, RotateCcw,
@@ -64,7 +64,7 @@ export function ProductDetailPage() {
       });
       const d = await r.json();
       if (d.success && d.data?.isServiceable) {
-        setPincodeResult({ message: `${d.data.courierPartner} · Delivery by ${d.data.deliveryDateStr} · COD Available`, ok: true });
+        setPincodeResult({ message: `${d.data.courierPartner} Â· Delivery by ${d.data.deliveryDateStr} Â· COD Available`, ok: true });
       } else {
         setPincodeResult({ message: 'Delivery not available to this pincode.', ok: false });
       }
@@ -98,7 +98,7 @@ export function ProductDetailPage() {
       </nav>
 
       <div className="grid lg:grid-cols-[auto_1fr_380px] gap-8 xl:gap-12">
-        {/* ── Thumbnail strip (lg+) ── */}
+        {/* â”€â”€ Thumbnail strip (lg+) â”€â”€ */}
         <div className="hidden lg:flex flex-col gap-2 w-16">
           {product.images.map((img, i) => (
             <button
@@ -106,18 +106,19 @@ export function ProductDetailPage() {
               onClick={() => setActiveImg(i)}
               className={`w-16 h-20 rounded-xl overflow-hidden border-2 transition-all ${activeImg === i ? 'border-blue-600 shadow-md' : 'border-slate-200 opacity-60 hover:opacity-100'}`}
             >
-              <img src={img} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+              <img src={img} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
             </button>
           ))}
         </div>
 
-        {/* ── Main image ── */}
+        {/* â”€â”€ Main image â”€â”€ */}
         <div className="relative">
           <div className="aspect-[3/4] max-h-[640px] bg-slate-100 rounded-2xl overflow-hidden">
             <img
               src={product.images[activeImg]}
               alt={product.title}
               referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
               className="w-full h-full object-cover"
             />
           </div>
@@ -142,7 +143,7 @@ export function ProductDetailPage() {
           )}
         </div>
 
-        {/* ── Product info panel ── */}
+        {/* â”€â”€ Product info panel â”€â”€ */}
         <div className="space-y-6">
           <div>
             <p className="text-xs font-extrabold text-blue-600 uppercase tracking-widest">{product.brand}</p>
@@ -151,7 +152,7 @@ export function ProductDetailPage() {
               <div className="flex items-center gap-1 bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-full">
                 <Star className="w-3.5 h-3.5 fill-white" /> {product.rating}
               </div>
-              <span className="text-sm text-slate-500">{product.ratingCount.toLocaleString('en-IN')} ratings · {reviews.length} reviews</span>
+              <span className="text-sm text-slate-500">{product.ratingCount.toLocaleString('en-IN')} ratings Â· {reviews.length} reviews</span>
               <span className="text-xs text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{product.category}</span>
             </div>
           </div>
@@ -159,20 +160,20 @@ export function ProductDetailPage() {
           {/* Price */}
           <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200">
             <div className="flex items-baseline gap-3 flex-wrap">
-              <span className="text-3xl font-extrabold text-slate-900 tabular-nums">₹{price.toLocaleString('en-IN')}</span>
+              <span className="text-3xl font-extrabold text-slate-900 tabular-nums">â‚¹{price.toLocaleString('en-IN')}</span>
               {product.discountPercent > 0 && (
                 <>
-                  <span className="text-base text-slate-400 line-through tabular-nums">₹{product.basePrice.toLocaleString('en-IN')}</span>
+                  <span className="text-base text-slate-400 line-through tabular-nums">â‚¹{product.basePrice.toLocaleString('en-IN')}</span>
                   <span className="text-base font-extrabold text-emerald-600">{product.discountPercent}% OFF</span>
                 </>
               )}
             </div>
             {savings > 0 && (
               <div className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full">
-                <Check className="w-3 h-3" /> You save ₹{savings.toLocaleString('en-IN')} on this order
+                <Check className="w-3 h-3" /> You save â‚¹{savings.toLocaleString('en-IN')} on this order
               </div>
             )}
-            <p className="text-xs text-slate-400 mt-2">Inclusive of all taxes · Free delivery eligible</p>
+            <p className="text-xs text-slate-400 mt-2">Inclusive of all taxes Â· Free delivery eligible</p>
           </div>
 
           {/* Size selector */}
@@ -233,7 +234,7 @@ export function ProductDetailPage() {
               onClick={handleAddToCart}
               className={`flex-1 py-3.5 text-sm font-extrabold rounded-xl border-2 transition-all ${addedAnim ? 'bg-emerald-600 border-emerald-600 text-white' : 'bg-white border-slate-900 text-slate-900 hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50'}`}
             >
-              {addedAnim ? '✓ Added to Cart!' : 'Add to Cart'}
+              {addedAnim ? 'âœ“ Added to Cart!' : 'Add to Cart'}
             </button>
             <button
               onClick={handleBuyNow}
@@ -285,7 +286,7 @@ export function ProductDetailPage() {
         </div>
       </div>
 
-      {/* ── Description + Specs ── */}
+      {/* â”€â”€ Description + Specs â”€â”€ */}
       <div className="mt-12 grid lg:grid-cols-2 gap-8">
         <div>
           <h2 className="text-lg font-extrabold text-slate-900 mb-3">Product Description</h2>
@@ -306,7 +307,7 @@ export function ProductDetailPage() {
         )}
       </div>
 
-      {/* ── Reviews ── */}
+      {/* â”€â”€ Reviews â”€â”€ */}
       {reviews.length > 0 && (
         <div className="mt-12">
           <h2 className="text-lg font-extrabold text-slate-900 mb-6">Customer Reviews ({reviews.length})</h2>
@@ -322,7 +323,7 @@ export function ProductDetailPage() {
                 <p className="text-sm text-slate-600 leading-relaxed">{rev.comment}</p>
                 <div className="flex items-center gap-2 mt-2">
                   <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">{rev.fitFeedback}</span>
-                  {rev.verifiedPurchase && <span className="text-[10px] font-bold text-emerald-600">✓ Verified Purchase</span>}
+                  {rev.verifiedPurchase && <span className="text-[10px] font-bold text-emerald-600">âœ“ Verified Purchase</span>}
                 </div>
               </div>
             ))}

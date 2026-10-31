@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import {
   User,
   Package,
@@ -114,7 +114,7 @@ export const MobileAccountScreen: React.FC = () => {
           </div>
           <div>
             <h2 className="font-extrabold text-base leading-tight">{authUser?.name || 'Your FashionKart account'}</h2>
-            <p className="text-xs text-blue-100">{authUser ? `${authUser.phone} · ${authUser.email}` : 'Sign in for orders, wishlist & more'}</p>
+            <p className="text-xs text-blue-100">{authUser ? `${authUser.phone} Â· ${authUser.email}` : 'Sign in for orders, wishlist & more'}</p>
             {authUser && <span className="inline-block mt-1 text-[10px] font-bold bg-amber-400 text-slate-950 px-2 py-0.5 rounded-sm">{authUser.role}</span>}
           </div>
           {authUser && <button onClick={logout} className="ml-auto text-xs font-bold text-white/90 underline">Sign out</button>}
@@ -225,7 +225,7 @@ export const MobileAccountScreen: React.FC = () => {
 
                     <div className="flex items-center gap-2">
                       <span className="text-xs font-extrabold text-slate-900 tabular-nums">
-                        ₹{order.totalAmount.toLocaleString('en-IN')}
+                        â‚¹{order.totalAmount.toLocaleString('en-IN')}
                       </span>
                       {isExpanded ? (
                         <ChevronUp className="w-4 h-4 text-slate-400" />
@@ -243,6 +243,7 @@ export const MobileAccountScreen: React.FC = () => {
                           src={item.image}
                           alt={item.productTitle}
                           referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                           className="w-14 h-16 rounded-md object-cover bg-slate-100 border border-slate-200"
                         />
                         <div className="flex-1">
@@ -254,11 +255,11 @@ export const MobileAccountScreen: React.FC = () => {
                           </h4>
                           <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-1">
                             <span>Size: <b className="text-slate-800">{item.size}</b></span>
-                            <span>·</span>
+                            <span>Â·</span>
                             <span>Qty: {item.quantity}</span>
-                            <span>·</span>
+                            <span>Â·</span>
                             <span className="font-bold text-slate-900 tabular-nums">
-                              ₹{item.totalPrice.toLocaleString('en-IN')}
+                              â‚¹{item.totalPrice.toLocaleString('en-IN')}
                             </span>
                           </div>
                         </div>
@@ -277,7 +278,7 @@ export const MobileAccountScreen: React.FC = () => {
                         <div className="relative pl-6 space-y-3 text-xs before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200">
                           <div className="relative flex items-center gap-2">
                             <span className="absolute -left-6 w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center text-[10px]">
-                              ✓
+                              âœ“
                             </span>
                             <span className="font-bold text-slate-900">Order Placed & Payment Captured</span>
                           </div>
@@ -288,7 +289,7 @@ export const MobileAccountScreen: React.FC = () => {
                                 ? 'bg-emerald-500 text-white'
                                 : 'bg-slate-300 text-slate-600'
                             }`}>
-                              {['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.orderStatus) ? '✓' : '•'}
+                              {['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.orderStatus) ? 'âœ“' : 'â€¢'}
                             </span>
                             <span className={['SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.orderStatus) ? 'font-bold text-slate-900' : 'text-slate-400'}>
                               Dispatched from Bengaluru Fulfilment Hub
@@ -301,7 +302,7 @@ export const MobileAccountScreen: React.FC = () => {
                                 ? 'bg-emerald-500 text-white'
                                 : 'bg-slate-300 text-slate-600'
                             }`}>
-                              {order.orderStatus === 'DELIVERED' ? '✓' : '•'}
+                              {order.orderStatus === 'DELIVERED' ? 'âœ“' : 'â€¢'}
                             </span>
                             <span className={order.orderStatus === 'DELIVERED' ? 'font-bold text-slate-900' : 'text-slate-400'}>
                               Delivered to {order.shippingAddress.city} {order.shippingAddress.postalCode}
@@ -422,13 +423,13 @@ export const MobileAccountScreen: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed">
-              FashionKart utilizes Razorpay’s official standard checkout API for India, enabling frictionless Unified Payments Interface (UPI), Debit/Credit Cards, and Net Banking.
+              FashionKart utilizes Razorpayâ€™s official standard checkout API for India, enabling frictionless Unified Payments Interface (UPI), Debit/Credit Cards, and Net Banking.
             </p>
 
             <div className="p-3 bg-slate-50 rounded-lg text-xs font-mono space-y-1 text-slate-700">
               <div><b>Merchant:</b> FashionKart Retail Pvt Ltd</div>
               <div><b>Gateway:</b> Razorpay Standard / Webhook Verified</div>
-              <div><b>Currency:</b> INR (₹ Paise calculated server-side)</div>
+              <div><b>Currency:</b> INR (â‚¹ Paise calculated server-side)</div>
               <div><b>Test Mode VPA:</b> success@razorpay</div>
             </div>
 

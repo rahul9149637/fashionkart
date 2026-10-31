@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import {
   Sparkles,
   ChevronRight,
@@ -58,7 +58,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
 
   return (
     <div className="pb-20 bg-slate-50 min-h-screen">
-      {/* ── Category Icons Row ── */}
+      {/* â”€â”€ Category Icons Row â”€â”€ */}
       <div className="bg-white py-4 border-b border-slate-100 shadow-sm overflow-x-auto no-scrollbar">
         <div className="flex items-center gap-3 px-4 min-w-max">
           {categories.map((cat) => (
@@ -73,6 +73,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                     src={cat.image}
                     alt={cat.name}
                     referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                     className="w-full h-full object-cover"
                   />
                 </div>
@@ -85,13 +86,14 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         </div>
       </div>
 
-      {/* ── Hero Banner ── */}
+      {/* â”€â”€ Hero Banner â”€â”€ */}
       <div className="p-3">
         <div className="relative rounded-2xl overflow-hidden shadow-xl bg-slate-900">
           <img
             src="https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=1200&q=80"
             alt="FashionKart Grand Summer Festival"
             referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
             className="w-full aspect-[16/7] object-cover"
           />
           {/* Gradient overlay */}
@@ -103,7 +105,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
             <h2 className="text-white font-extrabold text-xl leading-tight drop-shadow-lg max-w-[65%]">
               Contemporary Indian &amp; Western Wear
             </h2>
-            <p className="text-amber-300 text-xs font-bold mt-1">Flat 40–60% OFF · Top Brands</p>
+            <p className="text-amber-300 text-xs font-bold mt-1">Flat 40â€“60% OFF Â· Top Brands</p>
             <button
               onClick={() => onNavigateTab('categories')}
               className="mt-3 bg-white text-slate-900 text-xs font-extrabold px-4 py-2 rounded-xl shadow-lg hover:bg-amber-50 flex items-center gap-1.5 w-fit cursor-pointer transition-all hover:scale-105 active:scale-95"
@@ -114,11 +116,11 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         </div>
       </div>
 
-      {/* ── Trust Badges ── */}
+      {/* â”€â”€ Trust Badges â”€â”€ */}
       <div className="mx-3 bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm grid grid-cols-3 gap-2 text-center">
         {[
           { icon: ShieldCheck, color: 'text-emerald-600', bg: 'bg-emerald-50', title: '100% Authentic', sub: 'Direct from Brands' },
-          { icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Free Delivery', sub: 'Orders > ₹999' },
+          { icon: Truck, color: 'text-blue-600', bg: 'bg-blue-50', title: 'Free Delivery', sub: 'Orders > â‚¹999' },
           { icon: RefreshCw, color: 'text-amber-600', bg: 'bg-amber-50', title: '7-Day Returns', sub: 'Hassle-Free' },
         ].map(({ icon: Icon, color, bg, title, sub }) => (
           <div key={title} className="flex flex-col items-center gap-1">
@@ -131,7 +133,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         ))}
       </div>
 
-      {/* ── Deals of the Day ── */}
+      {/* â”€â”€ Deals of the Day â”€â”€ */}
       <div className="mt-3 bg-white pt-4 pb-4 border-y border-slate-200/80 shadow-sm">
         <div className="px-4 flex items-center justify-between mb-3">
           <div>
@@ -167,6 +169,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                     src={prod.images[0]}
                     alt={prod.title}
                     referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   <div className="absolute top-2 left-2 bg-gradient-to-r from-rose-600 to-rose-500 text-white text-[10px] font-extrabold px-2 py-0.5 rounded-full shadow">
@@ -187,8 +190,8 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                   </div>
                   <div className="mt-2 pt-2 border-t border-slate-100">
                     <div className="flex items-baseline gap-1.5">
-                      <span className="font-extrabold text-sm text-slate-900 tabular-nums">₹{effectivePrice.toLocaleString('en-IN')}</span>
-                      <span className="text-[10px] text-slate-400 line-through tabular-nums">₹{prod.basePrice}</span>
+                      <span className="font-extrabold text-sm text-slate-900 tabular-nums">â‚¹{effectivePrice.toLocaleString('en-IN')}</span>
+                      <span className="text-[10px] text-slate-400 line-through tabular-nums">â‚¹{prod.basePrice}</span>
                     </div>
                     <div className="flex items-center gap-1 mt-0.5">
                       <div className="flex items-center gap-0.5 bg-emerald-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full">
@@ -205,7 +208,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         </div>
       </div>
 
-      {/* ── Promo Coupon Strip ── */}
+      {/* â”€â”€ Promo Coupon Strip â”€â”€ */}
       <div className="mx-3 mt-3 bg-gradient-to-r from-indigo-600 via-indigo-500 to-blue-600 rounded-2xl p-4 shadow-lg overflow-hidden relative">
         <div className="absolute right-0 top-0 bottom-0 w-24 opacity-10">
           <Tag className="w-full h-full text-white" />
@@ -214,7 +217,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
           <div>
             <p className="text-white text-[10px] font-bold uppercase tracking-widest opacity-80">Exclusive Promo</p>
             <p className="text-white font-extrabold text-lg tracking-widest mt-0.5 font-mono">FASHION200</p>
-            <p className="text-indigo-200 text-[11px] mt-0.5">Save ₹200 on your first order above ₹999</p>
+            <p className="text-indigo-200 text-[11px] mt-0.5">Save â‚¹200 on your first order above â‚¹999</p>
           </div>
           <button
             onClick={() => onNavigateTab('cart')}
@@ -225,7 +228,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         </div>
       </div>
 
-      {/* ── New Arrivals Grid ── */}
+      {/* â”€â”€ New Arrivals Grid â”€â”€ */}
       <div className="mt-3 bg-white p-4 border-y border-slate-200/80 shadow-sm">
         <div className="flex items-center justify-between mb-4">
           <div>
@@ -258,6 +261,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                     src={prod.images[0]}
                     alt={prod.title}
                     referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                   />
                   {/* NEW badge */}
@@ -281,8 +285,8 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                   <h4 className="text-xs font-bold text-slate-800 line-clamp-2 mt-0.5 leading-snug">{prod.title}</h4>
 
                   <div className="mt-2 flex items-baseline gap-1.5">
-                    <span className="font-extrabold text-sm text-slate-900 tabular-nums">₹{effectivePrice.toLocaleString('en-IN')}</span>
-                    <span className="text-[10px] text-slate-400 line-through tabular-nums">₹{prod.basePrice}</span>
+                    <span className="font-extrabold text-sm text-slate-900 tabular-nums">â‚¹{effectivePrice.toLocaleString('en-IN')}</span>
+                    <span className="text-[10px] text-slate-400 line-through tabular-nums">â‚¹{prod.basePrice}</span>
                     <span className="text-[10px] text-emerald-600 font-extrabold">{prod.discountPercent}% off</span>
                   </div>
                 </div>
@@ -292,7 +296,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         </div>
       </div>
 
-      {/* ── All Products (Featured) ── */}
+      {/* â”€â”€ All Products (Featured) â”€â”€ */}
       {featured.length > 0 && (
         <div className="mt-3 bg-white p-4 border-y border-slate-200/80 shadow-sm">
           <div className="flex items-center justify-between mb-4">
@@ -301,7 +305,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                 <Award className="w-4 h-4 text-blue-600" />
                 Top Picks for You
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">Editor's choice — handpicked fashion</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Editor's choice â€” handpicked fashion</p>
             </div>
           </div>
 
@@ -320,6 +324,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                       src={prod.images[0]}
                       alt={prod.title}
                       referrerPolicy="no-referrer"
+          onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />
                     <button
@@ -332,7 +337,7 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
                   <div className="p-2.5">
                     <h4 className="text-[11px] font-bold text-slate-800 line-clamp-1">{prod.title}</h4>
                     <div className="flex items-baseline gap-1 mt-1">
-                      <span className="font-extrabold text-xs text-slate-900">₹{effectivePrice.toLocaleString('en-IN')}</span>
+                      <span className="font-extrabold text-xs text-slate-900">â‚¹{effectivePrice.toLocaleString('en-IN')}</span>
                       <span className="text-[9px] text-emerald-600 font-bold">{prod.discountPercent}% off</span>
                     </div>
                   </div>
@@ -343,10 +348,10 @@ export const MobileHomeScreen: React.FC<MobileHomeScreenProps> = ({
         </div>
       )}
 
-      {/* ── Bottom Footer Strip ── */}
+      {/* â”€â”€ Bottom Footer Strip â”€â”€ */}
       <div className="mx-3 mt-3 mb-2 text-center">
         <p className="text-[10px] text-slate-400">
-          © FashionKart Retail Pvt Ltd · India · 100% Authentic Products
+          Â© FashionKart Retail Pvt Ltd Â· India Â· 100% Authentic Products
         </p>
       </div>
     </div>

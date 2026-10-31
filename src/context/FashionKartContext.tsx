@@ -155,8 +155,22 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
   };
 
   const [products, setProducts] = useState<Product[]>(() => {
-    const saved = localStorage.getItem('fk_products_v2');
-    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
+    try {
+      const saved = localStorage.getItem('fk_products_v2');
+      if (!saved) return INITIAL_PRODUCTS;
+      const parsed: Product[] = JSON.parse(saved);
+      // If any saved product still has old local paths, discard and use seed data
+      const hasStaleImages = parsed.some(p =>
+        p.images?.some(img => img && (img.startsWith('/src/') || img.startsWith('/assets/')))
+      );
+      if (hasStaleImages) {
+        localStorage.removeItem('fk_products_v2');
+        return INITIAL_PRODUCTS;
+      }
+      return parsed;
+    } catch {
+      return INITIAL_PRODUCTS;
+    }
   });
 
   const [cart, setCart] = useState<CartItemState[]>(() => {

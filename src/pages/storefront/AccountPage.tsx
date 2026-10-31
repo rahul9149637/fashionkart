@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   User, Package, MapPin, CreditCard, Plus, CheckCircle2,
@@ -30,7 +30,7 @@ export function AccountPage() {
   // Address form state
   const [addrForm, setAddrForm] = useState({ recipientName:'', phoneNumber:'+91 ', streetAddress:'', city:'', state:'Karnataka', postalCode:'', type:'Home' as 'Home'|'Work' });
 
-  // ── Geolocation ──────────────────────────────────────────────────────────────
+  // â”€â”€ Geolocation â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   const [geoLoading, setGeoLoading] = useState(false);
   const [geoError,   setGeoError]   = useState<string | null>(null);
   const [geoSuccess, setGeoSuccess] = useState(false);
@@ -48,7 +48,7 @@ export function AccountPage() {
       async (position) => {
         const { latitude, longitude } = position.coords;
         try {
-          // OpenStreetMap Nominatim — free, no key required
+          // OpenStreetMap Nominatim â€” free, no key required
           const res = await fetch(
             `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json&addressdetails=1`,
             { headers: { 'Accept-Language': 'en' } }
@@ -56,7 +56,7 @@ export function AccountPage() {
           const data = await res.json();
           const a = data.address || {};
 
-          // Extract fields — Nominatim returns different keys based on location type
+          // Extract fields â€” Nominatim returns different keys based on location type
           const streetNumber = a.house_number || '';
           const road         = a.road || a.pedestrian || a.footway || a.street || '';
           const suburb       = a.suburb || a.neighbourhood || a.quarter || '';
@@ -122,7 +122,7 @@ export function AccountPage() {
   return (
     <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <div className="grid lg:grid-cols-[280px_1fr] gap-8">
-        {/* ── Sidebar ── */}
+        {/* â”€â”€ Sidebar â”€â”€ */}
         <aside className="space-y-4">
           {/* Profile card */}
           <div className="bg-white border border-slate-200 rounded-2xl p-5">
@@ -166,7 +166,7 @@ export function AccountPage() {
           </div>
         </aside>
 
-        {/* ── Main content ── */}
+        {/* â”€â”€ Main content â”€â”€ */}
         <div>
           {/* Auth form if not logged in */}
           {!authUser && (
@@ -220,11 +220,11 @@ export function AccountPage() {
                             </span>
                           </div>
                           <p className="text-xs text-slate-400 mt-0.5">
-                            {new Date(order.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })} · {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
+                            {new Date(order.createdAt).toLocaleDateString('en-IN', { month: 'short', day: 'numeric', year: 'numeric' })} Â· {order.items.length} {order.items.length === 1 ? 'item' : 'items'}
                           </p>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-extrabold text-slate-900 tabular-nums">₹{order.totalAmount.toLocaleString('en-IN')}</span>
+                          <span className="font-extrabold text-slate-900 tabular-nums">â‚¹{order.totalAmount.toLocaleString('en-IN')}</span>
                           {isEx ? <ChevronUp className="w-4 h-4 text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-400" />}
                         </div>
                       </div>
@@ -235,11 +235,11 @@ export function AccountPage() {
                           <div className="space-y-3">
                             {order.items.map(item => (
                               <div key={item.id} className="flex gap-3">
-                                <img src={item.image} alt={item.productTitle} referrerPolicy="no-referrer" className="w-14 h-16 rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0" />
+                                <img src={item.image} alt={item.productTitle} referrerPolicy="no-referrer" className="w-14 h-16 rounded-xl object-cover bg-slate-100 border border-slate-200 shrink-0" onError={e => { const t = e.target as HTMLImageElement; t.onerror=null; t.src=`https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=80`; }} />
                                 <div>
                                   <p className="text-xs font-extrabold text-slate-400 uppercase tracking-wider">{item.brand}</p>
                                   <p className="text-sm font-bold text-slate-900">{item.productTitle}</p>
-                                  <p className="text-xs text-slate-500 mt-0.5">Size: {item.size} · Qty: {item.quantity} · ₹{item.totalPrice.toLocaleString('en-IN')}</p>
+                                  <p className="text-xs text-slate-500 mt-0.5">Size: {item.size} Â· Qty: {item.quantity} Â· â‚¹{item.totalPrice.toLocaleString('en-IN')}</p>
                                 </div>
                               </div>
                             ))}
@@ -250,9 +250,9 @@ export function AccountPage() {
                             <p className="text-xs font-extrabold text-slate-900 mb-2">Tracking: <span className="font-mono font-bold text-blue-600">{order.trackingNumber}</span></p>
                             <div className="flex items-center gap-2 text-xs text-slate-500">
                               <span className={`px-2 py-0.5 rounded-full border ${STATUS_COLOR[order.orderStatus] || ''}`}>{order.orderStatus}</span>
-                              <span>·</span>
+                              <span>Â·</span>
                               <span className={order.paymentStatus === 'PAID' ? 'text-emerald-600 font-bold' : 'text-amber-600 font-bold'}>{order.paymentStatus}</span>
-                              <span>·</span>
+                              <span>Â·</span>
                               <span>Est. {order.estimatedDelivery}</span>
                             </div>
                           </div>
@@ -296,7 +296,7 @@ export function AccountPage() {
                         </div>
                         {sel && <span className="text-[10px] font-bold text-blue-600 flex items-center gap-1"><CheckCircle2 className="w-3.5 h-3.5" /> Default</span>}
                       </div>
-                      <p className="text-sm text-slate-600 leading-relaxed">{addr.streetAddress}, {addr.city}, {addr.state} — {addr.postalCode}</p>
+                      <p className="text-sm text-slate-600 leading-relaxed">{addr.streetAddress}, {addr.city}, {addr.state} â€” {addr.postalCode}</p>
                       <p className="text-sm font-semibold text-slate-800 mt-1">{addr.phoneNumber}</p>
                     </div>
                   );
@@ -317,12 +317,12 @@ export function AccountPage() {
                         onClick={() => { setShowAddAddr(false); setGeoError(null); setGeoSuccess(false); }}
                         className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 transition-colors cursor-pointer"
                       >
-                        ✕
+                        âœ•
                       </button>
                     </div>
 
                     <div className="px-6 pb-6 pt-4 space-y-4">
-                      {/* ── Use Current Location button ── */}
+                      {/* â”€â”€ Use Current Location button â”€â”€ */}
                       <div>
                         <button
                           type="button"
@@ -339,12 +339,12 @@ export function AccountPage() {
                           {geoLoading ? (
                             <>
                               <Loader2 className="w-4 h-4 animate-spin" />
-                              Detecting your location…
+                              Detecting your locationâ€¦
                             </>
                           ) : geoSuccess ? (
                             <>
                               <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                              Location detected — fields filled!
+                              Location detected â€” fields filled!
                             </>
                           ) : (
                             <>
@@ -370,7 +370,7 @@ export function AccountPage() {
                         </div>
                       </div>
 
-                      {/* ── Address Form ── */}
+                      {/* â”€â”€ Address Form â”€â”€ */}
                       <form onSubmit={handleAddAddress} className="space-y-3">
                         {/* Name */}
                         <div>
@@ -396,7 +396,7 @@ export function AccountPage() {
                           />
                         </div>
 
-                        {/* Street Address — pre-filled by geo */}
+                        {/* Street Address â€” pre-filled by geo */}
                         <div>
                           <label className="block text-xs font-bold text-slate-700 mb-1 flex items-center gap-1.5">
                             Street Address / Flat / Area *
@@ -468,8 +468,8 @@ export function AccountPage() {
                               onChange={e => setAddrForm(f => ({...f, type: e.target.value as any}))}
                               className="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-500 bg-white"
                             >
-                              <option value="Home">🏠 Home</option>
-                              <option value="Work">🏢 Work</option>
+                              <option value="Home">ðŸ  Home</option>
+                              <option value="Work">ðŸ¢ Work</option>
                             </select>
                           </div>
                         </div>
@@ -508,7 +508,7 @@ export function AccountPage() {
               <div className="bg-slate-50 rounded-xl p-4 text-sm text-slate-600 space-y-2 font-mono">
                 <div><span className="font-bold text-slate-800">Gateway:</span> Razorpay Standard / Webhook Verified</div>
                 <div><span className="font-bold text-slate-800">Currency:</span> INR (paise calculated server-side)</div>
-                <div><span className="font-bold text-slate-800">Supported:</span> UPI · Debit/Credit Cards · Net Banking · COD</div>
+                <div><span className="font-bold text-slate-800">Supported:</span> UPI Â· Debit/Credit Cards Â· Net Banking Â· COD</div>
                 <div><span className="font-bold text-slate-800">Test VPA:</span> success@razorpay</div>
               </div>
               <p className="text-xs text-slate-400 mt-3 leading-relaxed">
