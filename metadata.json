@@ -1,0 +1,6 @@
+{
+  "name": "FashionKart – Premium Mobile E-Commerce",
+  "description": "Complete fashion e-commerce shopping experience inspired by Flipkart & Amazon with clothing, footwear, accessories, Razorpay checkout, Indian sizing, and admin portal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

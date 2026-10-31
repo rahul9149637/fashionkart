@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "FashionKart",
+    "slug": "fashionkart",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "scheme": "fashionkart",
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fashionkart.app"
+    },
+    "android": {
+      "package": "com.fashionkart.app"
+    }
+  }
+}
