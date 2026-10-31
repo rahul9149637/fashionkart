@@ -11,6 +11,7 @@ import {
   INITIAL_ADDRESSES,
   INITIAL_ORDERS,
 } from '../data/fashionData';
+import { ALL_PRODUCTS } from '../data/allProducts';
 
 export interface CartItemState {
   productId: string;
@@ -157,19 +158,19 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [products, setProducts] = useState<Product[]>(() => {
     try {
       const saved = localStorage.getItem('fk_products_v2');
-      if (!saved) return INITIAL_PRODUCTS;
+      if (!saved) return ALL_PRODUCTS;
       const parsed: Product[] = JSON.parse(saved);
-      // If any saved product still has old local paths, discard and use seed data
+      // If any saved product still has old local paths, discard and use full seed
       const hasStaleImages = parsed.some(p =>
-        p.images?.some(img => img && (img.startsWith('/src/') || img.startsWith('/assets/')))
+        p.images?.some(img => img && (img.startsWith('/src/') || img.startsWith('/assets/') || img.includes('flixcart')))
       );
-      if (hasStaleImages) {
+      if (hasStaleImages || parsed.length < ALL_PRODUCTS.length) {
         localStorage.removeItem('fk_products_v2');
-        return INITIAL_PRODUCTS;
+        return ALL_PRODUCTS;
       }
       return parsed;
     } catch {
-      return INITIAL_PRODUCTS;
+      return ALL_PRODUCTS;
     }
   });
 

@@ -2,6 +2,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { Product, INITIAL_PRODUCTS, Coupon, INITIAL_COUPONS, Address, INITIAL_ADDRESSES, Order, INITIAL_ORDERS } from '../src/data/fashionData.ts';
+import { ALL_PRODUCTS } from '../src/data/allProducts.ts';
 
 export interface User {
   id: string;
@@ -150,7 +151,7 @@ class FashionKartDatabase {
     },
   ];
 
-  public products: Product[] = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+  public products: Product[] = JSON.parse(JSON.stringify(ALL_PRODUCTS));
   public coupons: Coupon[] = JSON.parse(JSON.stringify(INITIAL_COUPONS));
   public addresses: Address[] = JSON.parse(JSON.stringify(INITIAL_ADDRESSES));
   public orders: Order[] = JSON.parse(JSON.stringify(INITIAL_ORDERS));
