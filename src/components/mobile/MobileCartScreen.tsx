@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import {
   Trash2,
   Plus,
@@ -81,7 +81,7 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
         </div>
         <div className="text-right">
           <p className="text-[10px] text-slate-400">Total</p>
-          <span className="text-sm font-extrabold text-slate-900 tabular-nums">â‚¹{pricing.finalTotal.toLocaleString('en-IN')}</span>
+          <span className="text-sm font-extrabold text-slate-900 tabular-nums">₹{pricing.finalTotal.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
         <div className="mx-3 mt-3 bg-blue-50 border border-blue-200 rounded-2xl p-3">
           <div className="flex items-center gap-2 text-xs font-bold text-blue-700 mb-2">
             <Truck className="w-3.5 h-3.5" />
-            <span>Add â‚¹{(999 - (pricing.subtotal - pricing.discount)).toLocaleString('en-IN')} more for FREE delivery!</span>
+            <span>Add ₹{(999 - (pricing.subtotal - pricing.discount)).toLocaleString('en-IN')} more for FREE delivery!</span>
           </div>
           <div className="w-full bg-blue-100 rounded-full h-1.5">
             <div
@@ -105,7 +105,7 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
           <div className="w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center shrink-0">
             <Check className="w-3.5 h-3.5 text-white" />
           </div>
-          <span className="text-xs font-extrabold text-emerald-700">You've unlocked FREE delivery! ðŸŽ‰</span>
+          <span className="text-xs font-extrabold text-emerald-700">You've unlocked FREE delivery! 🎉</span>
         </div>
       )}
 
@@ -123,7 +123,7 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-slate-500 truncate mt-0.5">
-              {currentAddress?.streetAddress}, {currentAddress?.city} â€” {currentAddress?.postalCode}
+              {currentAddress?.streetAddress}, {currentAddress?.city} — {currentAddress?.postalCode}
             </p>
           </div>
         </div>
@@ -196,10 +196,10 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
 
                   <div className="flex items-baseline gap-2 mt-1.5">
                     <span className="font-extrabold text-sm text-slate-900 tabular-nums">
-                      â‚¹{(unitPrice * item.quantity).toLocaleString('en-IN')}
+                      ₹{(unitPrice * item.quantity).toLocaleString('en-IN')}
                     </span>
                     <span className="text-[10px] text-slate-400 line-through tabular-nums">
-                      â‚¹{(product.basePrice * item.quantity).toLocaleString('en-IN')}
+                      ₹{(product.basePrice * item.quantity).toLocaleString('en-IN')}
                     </span>
                     <span className="text-[10px] text-emerald-600 font-extrabold">{product.discountPercent}% off</span>
                   </div>
@@ -315,20 +315,20 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
         <div className="space-y-2.5">
           <div className="flex justify-between text-xs text-slate-600">
             <span>MRP Total ({pricing.itemsCount} items)</span>
-            <span className="font-bold text-slate-800 tabular-nums">â‚¹{pricing.subtotal.toLocaleString('en-IN')}</span>
+            <span className="font-bold text-slate-800 tabular-nums">₹{pricing.subtotal.toLocaleString('en-IN')}</span>
           </div>
 
           {pricing.discount > 0 && (
             <div className="flex justify-between text-xs font-bold text-emerald-700">
               <span>Coupon Discount ({appliedCouponCode})</span>
-              <span className="tabular-nums">âˆ’ â‚¹{pricing.discount.toLocaleString('en-IN')}</span>
+              <span className="tabular-nums">− ₹{pricing.discount.toLocaleString('en-IN')}</span>
             </div>
           )}
 
           <div className="flex justify-between text-xs text-slate-600">
             <span>Delivery Charges</span>
             <span className={`font-bold tabular-nums ${pricing.shipping === 0 ? 'text-emerald-600' : 'text-slate-800'}`}>
-              {pricing.shipping === 0 ? 'FREE' : `â‚¹${pricing.shipping}`}
+              {pricing.shipping === 0 ? 'FREE' : `₹${pricing.shipping}`}
             </span>
           </div>
 
@@ -336,14 +336,14 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
 
           <div className="flex justify-between items-center">
             <span className="text-sm font-extrabold text-slate-900">Total Payable</span>
-            <span className="text-lg font-extrabold text-slate-900 tabular-nums">â‚¹{pricing.finalTotal.toLocaleString('en-IN')}</span>
+            <span className="text-lg font-extrabold text-slate-900 tabular-nums">₹{pricing.finalTotal.toLocaleString('en-IN')}</span>
           </div>
 
           {pricing.discount > 0 && (
             <div className="bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center gap-1.5">
               <Star className="w-3.5 h-3.5 text-emerald-600 fill-emerald-600 shrink-0" />
               <span className="text-xs font-extrabold text-emerald-700">
-                You save â‚¹{pricing.discount.toLocaleString('en-IN')} on this order!
+                You save ₹{pricing.discount.toLocaleString('en-IN')} on this order!
               </span>
             </div>
           )}
@@ -353,16 +353,16 @@ export const MobileCartScreen: React.FC<MobileCartScreenProps> = ({
       {/* Trust Strip */}
       <div className="mx-4 mt-3 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-        <span>Secured by Razorpay Â· 256-bit SSL Â· Easy 7-day returns</span>
+        <span>Secured by Razorpay · 256-bit SSL · Easy 7-day returns</span>
       </div>
 
       {/* Sticky CTA */}
       <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-xl border-t border-slate-200 p-3 flex items-center justify-between shadow-2xl max-w-md mx-auto">
         <div>
           <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Payable Amount</span>
-          <span className="text-lg font-extrabold text-slate-900 tabular-nums">â‚¹{pricing.finalTotal.toLocaleString('en-IN')}</span>
+          <span className="text-lg font-extrabold text-slate-900 tabular-nums">₹{pricing.finalTotal.toLocaleString('en-IN')}</span>
           {pricing.discount > 0 && (
-            <span className="text-[10px] text-emerald-600 font-bold block">Saved â‚¹{pricing.discount}</span>
+            <span className="text-[10px] text-emerald-600 font-bold block">Saved ₹{pricing.discount}</span>
           )}
         </div>
 

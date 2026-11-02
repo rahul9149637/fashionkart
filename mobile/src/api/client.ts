@@ -19,7 +19,11 @@ async function request<T>(path: string, options: RequestInit = {}, token?: strin
   });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok || payload.success === false) {
-    throw new Error(payload.error || payload.message || 'FashionKart request failed');
+    const apiError = payload?.error;
+    const message = typeof apiError === 'string'
+      ? apiError
+      : (apiError && typeof apiError.message === 'string' ? apiError.message : payload?.message);
+    throw new Error(message || 'FashionKart request failed');
   }
   return payload as T;
 }

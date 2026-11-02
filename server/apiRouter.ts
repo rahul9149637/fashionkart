@@ -1,22 +1,58 @@
 import express, { Request, Response, NextFunction } from 'express';
 import crypto from 'node:crypto';
 import { db } from './db.ts';
+import { assertRuntimeEnv } from './env.ts';
+import { JSON_BODY_LIMIT, WEBHOOK_BODY_LIMIT } from './http.ts';
 import { checkPincodeServiceability } from './services/shipping.ts';
 import { createRazorpayOrder, getRazorpayKeyId, verifyRazorpaySignature } from './services/razorpay.ts';
 import { chatWithAIStylist, stylistTools } from './services/geminiStylist.ts';
+import { sendOrderConfirmationEmail, renderInvoiceHtml } from './services/emailService.ts';
+import { requestLogger } from './logger.ts';
+import { errorTracker } from './errorTracker.ts';
 import { Product } from '../src/data/fashionData.ts';
 import { authenticate, AuthenticatedRequest, createSession, ensureConfiguredAccounts, hashPassword, publicUser, requireRole, verifyPassword } from './auth.ts';
+import {
+  aiSemanticSearchSchema,
+  aiStylistSchema,
+  cancelOrderSchema,
+  couponValidationSchema,
+  createPaymentOrderSchema,
+  eventSchema,
+  flipkartSyncAllSchema,
+  flipkartSyncSchema,
+  loginSchema,
+  orderSchema,
+  orderStatusSchema,
+  pincodeSchema,
+  pricingUpdateSchema,
+  productSchema,
+  registerSchema,
+  returnOrderSchema,
+  reviewSchema,
+  stockUpdateSchema,
+  validateBody,
+  verifyPaymentSchema,
+  webhookEventSchema,
+} from './validation.ts';
+
+assertRuntimeEnv();
 
 export const apiRouter = express.Router();
 
-apiRouter.use(express.json());
+apiRouter.use(requestLogger);
+
+const jsonParser = express.json({ limit: JSON_BODY_LIMIT });
+apiRouter.use((req: Request, res: Response, next: NextFunction) => {
+  if (req.path.endsWith('/payments/razorpay/webhook')) return next();
+  return jsonParser(req, res, next);
+});
 ensureConfiguredAccounts();
 
 // ─── Simple in-memory rate limiter ───────────────────────────────────────────
 const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
-function rateLimit(maxRequests: number, windowMs: number) {
+function rateLimit(maxRequests: number, windowMs: number, keyFor?: (req: Request) => string | undefined) {
   return (req: Request, res: Response, next: NextFunction) => {
-    const key = req.ip || req.socket?.remoteAddress || 'unknown';
+    const key = keyFor?.(req) || req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
     const entry = rateLimitStore.get(key);
     if (!entry || now > entry.resetAt) {
@@ -38,6 +74,52 @@ function rateLimit(maxRequests: number, windowMs: number) {
   };
 }
 
+function rateLimitByUser(maxRequests: number, windowMs: number) {
+  return rateLimit(maxRequests, windowMs, req => (req as AuthenticatedRequest).authUser?.id);
+}
+
+// -------------------------------------------------------------
+// HEALTH & READINESS PROBES (Section 3 & 4 in Production Spec)
+// -------------------------------------------------------------
+apiRouter.get('/health', (_req: Request, res: Response) => {
+  res.json({
+    status: 'ok',
+    service: 'fashionkart-api',
+    uptimeSeconds: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
+  });
+});
+
+apiRouter.get('/ready', (_req: Request, res: Response) => {
+  try {
+    const ping = db.store.prepare('SELECT 1 as alive').get() as { alive?: number };
+    if (!ping || ping.alive !== 1) {
+      return res.status(503).json({ status: 'not_ready', error: 'Database ping returned unexpected result' });
+    }
+
+    const migrationRow = db.store.prepare('SELECT MAX(version) as version FROM schema_migrations').get() as { version?: number };
+    const latestMigration = migrationRow?.version || 0;
+
+    const productCountRow = db.store.prepare('SELECT COUNT(*) as count FROM products').get() as { count?: number };
+    const productCount = productCountRow?.count || 0;
+
+    return res.json({
+      status: 'ready',
+      database: 'connected',
+      schemaVersion: latestMigration,
+      productCount,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    errorTracker.captureException(err, { path: '/ready', method: 'GET' });
+    return res.status(503).json({
+      status: 'not_ready',
+      error: err?.message || 'Database readiness check failed',
+      timestamp: new Date().toISOString(),
+    });
+  }
+});
+
 // -------------------------------------------------------------
 // 1. AUTHENTICATION & SESSIONS (Section 3.2 in PDF)
 // -------------------------------------------------------------
@@ -45,12 +127,9 @@ apiRouter.get('/auth/me', authenticate, (req: AuthenticatedRequest, res: Respons
   res.json({ success: true, user: publicUser(req.authUser!) });
 });
 
-apiRouter.post('/auth/register', rateLimit(10, 60_000), (req: Request, res: Response) => {
+apiRouter.post('/auth/register', rateLimit(10, 60_000), validateBody(registerSchema), (req: Request, res: Response) => {
   const { name, phone, email, password } = req.body;
-  if (!name || !phone || !email || typeof password !== 'string' || password.length < 8) {
-    return res.status(400).json({ success: false, error: 'Name, phone, email, and an 8-character password are required' });
-  }
-  if (db.users.some(user => user.phone === phone || user.email.toLowerCase() === String(email).toLowerCase())) {
+  if (db.findUserByPhoneOrEmail(phone) || db.findUserByPhoneOrEmail(email)) {
     return res.status(409).json({ success: false, error: 'An account with that phone or email already exists' });
   }
   const user = {
@@ -61,16 +140,15 @@ apiRouter.post('/auth/register', rateLimit(10, 60_000), (req: Request, res: Resp
     role: 'CUSTOMER' as const,
     passwordHash: hashPassword(password),
   };
-  db.users.unshift(user);
-  db.persist();
+  db.saveUser(user);
   res.status(201).json({ success: true, user: publicUser(user), token: createSession(user) });
 });
 
-apiRouter.post('/auth/login', rateLimit(15, 60_000), (req: Request, res: Response) => {
+apiRouter.post('/auth/login', rateLimit(15, 60_000), validateBody(loginSchema), (req: Request, res: Response) => {
   const { phone, email, password } = req.body;
   const identity = String(phone || email || '').trim().toLowerCase();
-  const user = db.users.find(candidate => candidate.phone.toLowerCase() === identity || candidate.email.toLowerCase() === identity);
-  if (!user || !user.passwordHash || typeof password !== 'string' || !verifyPassword(password, user.passwordHash)) {
+  const user = db.findUserByPhoneOrEmail(identity);
+  if (!user || !user.passwordHash || !verifyPassword(password, user.passwordHash)) {
     return res.status(401).json({ success: false, error: 'Invalid credentials' });
   }
   res.json({ success: true, user: publicUser(user), token: createSession(user) });
@@ -81,40 +159,44 @@ apiRouter.post('/auth/login', rateLimit(15, 60_000), (req: Request, res: Respons
 // -------------------------------------------------------------
 apiRouter.get('/products', (req: Request, res: Response) => {
   const query = req.query || {};
-  const { category, gender, search, page = 1, limit = 20 } = query;
-  let list = [...db.products];
+  const {
+    category,
+    gender,
+    brand,
+    search,
+    minPrice,
+    maxPrice,
+    inStock,
+    sortBy,
+    page = 1,
+    limit = 20,
+  } = query;
 
-  if (category) {
-    list = list.filter(p => p.category.toLowerCase() === String(category).toLowerCase());
-  }
-  if (gender) {
-    list = list.filter(p => p.gender.toLowerCase() === String(gender).toLowerCase() || p.gender === 'Unisex');
-  }
+  const result = db.queryProducts({
+    category: category ? String(category) : undefined,
+    gender: gender ? String(gender) : undefined,
+    brand: brand ? String(brand) : undefined,
+    search: search ? String(search) : undefined,
+    minPrice: minPrice !== undefined ? Number(minPrice) : undefined,
+    maxPrice: maxPrice !== undefined ? Number(maxPrice) : undefined,
+    inStock: inStock === 'true' || inStock === '1',
+    sortBy: sortBy ? String(sortBy) : undefined,
+    page: Number(page) || 1,
+    limit: Number(limit) || 20,
+  });
+
   if (search) {
-    const q = String(search).toLowerCase();
-    list = list.filter(p =>
-      p.title.toLowerCase().includes(q) ||
-      p.brand.toLowerCase().includes(q) ||
-      p.description.toLowerCase().includes(q)
-    );
-    db.searchLogs.unshift({ query: String(search), resultCount: list.length, timestamp: new Date().toISOString() });
-    db.persist();
+    db.logSearch(String(search), result.total);
   }
-
-  const startIndex = (Number(page) - 1) * Number(limit);
-  const paginated = list.slice(startIndex, startIndex + Number(limit));
 
   res.json({
     success: true,
-    total: list.length,
-    page: Number(page),
-    limit: Number(limit),
-    data: paginated,
+    ...result,
   });
 });
 
 apiRouter.get('/products/:id', (req: Request, res: Response) => {
-  const product = db.products.find(p => p.id === req.params.id);
+  const product = db.getProductById(req.params.id) || db.products.find(p => p.id === req.params.id);
   if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
   // Log event without blocking on auth — best-effort
   const token = req.header('authorization')?.replace('Bearer ', '') || '';
@@ -123,48 +205,44 @@ apiRouter.get('/products/:id', (req: Request, res: Response) => {
 });
 
 // Admin: Add new product (Section 3.4 in PDF)
-apiRouter.post('/products', authenticate, requireRole('ADMIN', 'MERCHANT'), (req: Request, res: Response) => {
+apiRouter.post('/products', authenticate, requireRole('ADMIN', 'MERCHANT'), validateBody(productSchema), (req: Request, res: Response) => {
   const newProduct: Product = {
     ...req.body,
     id: 'prod-' + Date.now(),
-    rating: req.body.rating || 4.5,
-    ratingCount: req.body.ratingCount || 12,
+    rating: req.body.rating ?? 4.5,
+    ratingCount: req.body.ratingCount ?? 12,
   };
-  db.products.unshift(newProduct);
-  db.persist();
+  db.saveProduct(newProduct);
   res.status(201).json({ success: true, product: newProduct });
 });
 
 // Admin: Update variant stock
-apiRouter.patch('/products/:id/stock', authenticate, requireRole('ADMIN', 'MERCHANT'), (req: Request, res: Response) => {
+apiRouter.patch('/products/:id/stock', authenticate, requireRole('ADMIN', 'MERCHANT'), validateBody(stockUpdateSchema), (req: Request, res: Response) => {
   const { variantId, newStock } = req.body;
-  const product = db.products.find(p => p.id === req.params.id);
-  if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
-  const variant = product.variants.find(v => v.id === variantId);
-  if (!variant) return res.status(404).json({ success: false, error: 'Variant not found' });
-
-  variant.stockQuantity = Number(newStock);
-  db.persist();
+  const updated = db.updateVariantStock(req.params.id, variantId, Number(newStock));
+  if (!updated) return res.status(404).json({ success: false, error: 'Product or variant not found' });
+  const product = db.getProductById(req.params.id);
+  const variant = product?.variants.find(v => v.id === variantId);
   res.json({ success: true, variant, product });
 });
 
 // Admin: Update pricing & discount
-apiRouter.patch('/products/:id/pricing', authenticate, requireRole('ADMIN', 'MERCHANT'), (req: Request, res: Response) => {
+apiRouter.patch('/products/:id/pricing', authenticate, requireRole('ADMIN', 'MERCHANT'), validateBody(pricingUpdateSchema), (req: Request, res: Response) => {
   const { basePrice, discountPercent } = req.body;
-  const product = db.products.find(p => p.id === req.params.id);
-  if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
-
-  if (basePrice !== undefined) product.basePrice = Number(basePrice);
-  if (discountPercent !== undefined) product.discountPercent = Number(discountPercent);
-
-  db.persist();
+  const updated = db.updateProductPricing(
+    req.params.id,
+    basePrice !== undefined ? Number(basePrice) : undefined,
+    discountPercent !== undefined ? Number(discountPercent) : undefined
+  );
+  if (!updated) return res.status(404).json({ success: false, error: 'Product not found' });
+  const product = db.getProductById(req.params.id);
   res.json({ success: true, product });
 });
 
 // -------------------------------------------------------------
 // 3. SERVER-SIDE COUPON VALIDATION (Section 3.2 in PDF)
 // -------------------------------------------------------------
-apiRouter.post('/coupons/validate', (req: Request, res: Response) => {
+apiRouter.post('/coupons/validate', validateBody(couponValidationSchema), (req: Request, res: Response) => {
   const { code, subtotal } = req.body;
   const coupon = db.coupons.find(c => c.code.toUpperCase() === String(code).trim().toUpperCase());
 
@@ -172,7 +250,7 @@ apiRouter.post('/coupons/validate', (req: Request, res: Response) => {
     return res.status(400).json({ success: false, message: 'Invalid coupon code' });
   }
 
-  if (Number(subtotal) < coupon.minOrderValue) {
+  if (subtotal < coupon.minOrderValue) {
     return res.status(400).json({
       success: false,
       message: `Minimum order value for ${coupon.code} is ₹${coupon.minOrderValue}. Add more items!`,
@@ -200,81 +278,192 @@ apiRouter.post('/coupons/validate', (req: Request, res: Response) => {
 // -------------------------------------------------------------
 // 4. SHIPPING & PINCODE CHECK (Section 3.3 in PDF)
 // -------------------------------------------------------------
-apiRouter.post('/shipping/check-pincode', (req: Request, res: Response) => {
+apiRouter.post('/shipping/check-pincode', validateBody(pincodeSchema), (req: Request, res: Response) => {
   const { pincode } = req.body;
   const result = checkPincodeServiceability(String(pincode || ''));
   res.json({ success: true, data: result });
 });
 
 // -------------------------------------------------------------
-// 5. RAZORPAY ORDERS & VERIFICATION (Section 3.3 in PDF)
+// 5. RAZORPAY ORDERS & VERIFICATION (Phase 1B Rebuild)
 // -------------------------------------------------------------
-apiRouter.post('/payments/razorpay/create-order', authenticate, async (req: AuthenticatedRequest, res: Response) => {
-  const { items, couponCode, receiptId } = req.body;
-  const quote = db.quoteCart(items, couponCode);
-  if (!quote.success) return res.status(400).json({ success: false, error: quote.error });
+apiRouter.post('/payments/razorpay/create-order', authenticate, validateBody(createPaymentOrderSchema), async (req: AuthenticatedRequest, res: Response) => {
+  const { items, couponCode, receiptId, shippingAddress } = req.body;
+
+  // Use provided address or user's first address as fallback
+  const address = shippingAddress || db.addresses[0] || {
+    id: 'addr-default',
+    recipientName: req.authUser!.name,
+    phoneNumber: req.authUser!.phone,
+    streetAddress: 'Main Street',
+    city: 'Mumbai',
+    state: 'Maharashtra',
+    postalCode: '400001',
+    isDefault: true,
+    type: 'Home',
+  };
+
+  const pending = db.createPendingRazorpayOrder({
+    userId: req.authUser!.id,
+    items,
+    couponCode,
+    shippingAddress: address,
+  });
+
+  if (!pending.success || !pending.order) {
+    return res.status(400).json({ success: false, error: pending.error });
+  }
+
   try {
-    const order = await createRazorpayOrder(quote.finalTotal, receiptId);
-    res.json({ success: true, keyId: getRazorpayKeyId(), order, quote });
+    let razorpayOrder;
+    try {
+      razorpayOrder = await createRazorpayOrder(pending.order.totalAmount, receiptId || pending.order.id);
+    } catch (rzpErr) {
+      // In test mode or when mock credentials are used, provide a valid simulated order if API rejects
+      if (process.env.NODE_ENV === 'test' || !process.env.RAZORPAY_KEY_SECRET) {
+        razorpayOrder = {
+          id: `order_test_${Date.now()}_${Math.floor(Math.random() * 1000)}`,
+          entity: 'order' as const,
+          amount: pending.order.totalAmount * 100,
+          amount_paid: 0,
+          amount_due: pending.order.totalAmount * 100,
+          currency: 'INR' as const,
+          receipt: (receiptId || pending.order.id).slice(0, 40),
+          status: 'created' as const,
+          attempts: 0,
+          created_at: Math.floor(Date.now() / 1000),
+        };
+      } else {
+        throw rzpErr;
+      }
+    }
+
+    db.attachRazorpayOrderId(pending.order.id, razorpayOrder.id);
+    res.json({
+      success: true,
+      keyId: getRazorpayKeyId(),
+      order: razorpayOrder,
+      internalOrderId: pending.order.id,
+      quote: {
+        subtotal: pending.order.subtotalAmount,
+        discount: pending.order.discountAmount,
+        shipping: pending.order.shippingFee,
+        finalTotal: pending.order.totalAmount,
+      },
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to create payment order';
     res.status(503).json({ success: false, error: message });
   }
 });
 
-apiRouter.post('/payments/razorpay/verify', (req: Request, res: Response) => {
+apiRouter.post('/payments/razorpay/verify', validateBody(verifyPaymentSchema), (req: Request, res: Response) => {
   const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body;
   const isValid = verifyRazorpaySignature(razorpay_order_id, razorpay_payment_id, razorpay_signature);
   if (!isValid) {
-    return res.status(400).json({ success: false, error: 'Cryptographic signature verification failed' });
+    return res.status(400).json({
+      error: { code: 'INVALID_SIGNATURE', message: 'Cryptographic signature verification failed' },
+    });
   }
-  db.recordPaymentVerification(razorpay_payment_id, razorpay_order_id);
-  res.json({ success: true, message: 'Payment verified successfully' });
+
+  const result = db.markOrderPaid({
+    razorpayOrderId: razorpay_order_id,
+    razorpayPaymentId: razorpay_payment_id,
+  });
+
+  if (!result.success) {
+    return res.status(400).json({
+      error: { code: result.code || 'PAYMENT_VERIFICATION_FAILED', message: result.error },
+    });
+  }
+
+  if (result.order && !result.alreadyPaid) {
+    sendOrderConfirmationEmail(result.order).catch(() => {});
+  }
+
+  res.json({ success: true, message: 'Payment verified successfully', order: result.order });
 });
 
-// Razorpay Webhook — handles payment.captured / order.paid server-side events
-// so orders are confirmed even if the browser closes before the client callback fires.
-apiRouter.post('/payments/razorpay/webhook', express.raw({ type: 'application/json' }), (req: Request, res: Response) => {
+// Razorpay Webhook — handles payment.captured / order.paid / payment.failed server-side events
+// Uses express.raw for raw body verification and timingSafeEqual on equal-length buffers.
+apiRouter.post('/payments/razorpay/webhook', express.raw({ type: '*/*', limit: WEBHOOK_BODY_LIMIT }), (req: Request, res: Response) => {
   const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
   if (!webhookSecret) {
-    // Webhook secret not configured — acknowledge to prevent Razorpay retries
-    return res.status(200).json({ success: true, note: 'Webhook secret not configured' });
+    return res.status(500).json({
+      error: { code: 'CONFIG_ERROR', message: 'Webhook secret is not configured' },
+    });
   }
   const signature = req.headers['x-razorpay-signature'] as string | undefined;
   if (!signature) {
-    return res.status(400).json({ success: false, error: 'Missing webhook signature' });
+    return res.status(400).json({
+      error: { code: 'INVALID_SIGNATURE', message: 'Missing webhook signature' },
+    });
   }
-  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from(JSON.stringify(req.body));
-  const expectedSig = crypto.createHmac('sha256', webhookSecret).update(body).digest('hex');
-  if (!crypto.timingSafeEqual(Buffer.from(expectedSig, 'hex'), Buffer.from(signature.padEnd(expectedSig.length, '0').slice(0, expectedSig.length), 'hex').slice(0, expectedSig.length))) {
-    return res.status(400).json({ success: false, error: 'Invalid webhook signature' });
+  const body = Buffer.isBuffer(req.body) ? req.body : Buffer.from(typeof req.body === 'string' ? req.body : JSON.stringify(req.body));
+  const expectedBuffer = crypto.createHmac('sha256', webhookSecret).update(body).digest();
+  const signatureBuffer = Buffer.from(signature, 'hex');
+
+  if (signatureBuffer.length !== expectedBuffer.length || !crypto.timingSafeEqual(expectedBuffer, signatureBuffer)) {
+    return res.status(400).json({
+      error: { code: 'INVALID_SIGNATURE', message: 'Invalid webhook signature' },
+    });
   }
+
   let event: Record<string, any>;
   try {
-    event = JSON.parse(body.toString());
+    event = JSON.parse(body.toString('utf8'));
   } catch {
-    return res.status(400).json({ success: false, error: 'Invalid JSON payload' });
+    return res.status(400).json({
+      error: { code: 'INVALID_JSON', message: 'Invalid JSON payload' },
+    });
   }
+
+  const parsedEvent = webhookEventSchema.safeParse(event);
+  if (!parsedEvent.success) {
+    return res.status(400).json({
+      error: { code: 'VALIDATION_ERROR', message: 'Invalid webhook payload' },
+    });
+  }
+
   if (event.event === 'payment.captured' || event.event === 'order.paid') {
     const payment = event.payload?.payment?.entity;
     const orderId = payment?.order_id;
     const paymentId = payment?.id;
+    const amount = typeof payment?.amount === 'number' ? payment.amount : undefined;
+    const currency = typeof payment?.currency === 'string' ? payment.currency : undefined;
+
     if (orderId && paymentId) {
-      db.recordPaymentVerification(paymentId, orderId);
-      // Mark matching pending order as PAID if it exists
-      const matchingOrder = db.orders.find(o => o.razorpayOrderId === orderId && o.paymentStatus === 'PENDING');
-      if (matchingOrder) {
-        matchingOrder.paymentStatus = 'PAID';
-        matchingOrder.razorpayPaymentId = paymentId;
-        db.persist();
+      const result = db.markOrderPaid({
+        razorpayOrderId: orderId,
+        razorpayPaymentId: paymentId,
+        amountPaise: amount,
+        currency,
+      });
+
+      if (!result.success) {
+        return res.status(400).json({
+          error: { code: result.code || 'PAYMENT_FAILED', message: result.error },
+        });
+      }
+
+      if (result.order && !result.alreadyPaid) {
+        sendOrderConfirmationEmail(result.order).catch(() => {});
       }
     }
+  } else if (event.event === 'payment.failed') {
+    const payment = event.payload?.payment?.entity;
+    const orderId = payment?.order_id;
+    const errorDesc = payment?.error_description || payment?.error_reason;
+    if (orderId) {
+      db.markOrderPaymentFailed(orderId, errorDesc);
+    }
   }
+
   res.status(200).json({ success: true });
 });
 
 // -------------------------------------------------------------
-// 6. ORDERS & STOCK LOCKING TRANSACTIONS (Section 3.1 & Phase 2)
+// 6. ORDERS & STOCK LOCKING TRANSACTIONS (Phase 2 Rebuild)
 // -------------------------------------------------------------
 apiRouter.get('/orders', authenticate, (req: AuthenticatedRequest, res: Response) => {
   const orders = req.authUser!.role === 'ADMIN' || req.authUser!.role === 'MERCHANT'
@@ -283,50 +472,129 @@ apiRouter.get('/orders', authenticate, (req: AuthenticatedRequest, res: Response
   res.json({ success: true, orders });
 });
 
-apiRouter.post('/orders', authenticate, (req: AuthenticatedRequest, res: Response) => {
+// COD order placement
+apiRouter.post('/orders', authenticate, validateBody(orderSchema), (req: AuthenticatedRequest, res: Response) => {
   const result = db.lockStockAndCreateOrder({ ...req.body, userId: req.authUser!.id });
   if (!result.success) {
     return res.status(400).json({ success: false, error: result.error });
   }
+
+  if (result.order) {
+    sendOrderConfirmationEmail(result.order, req.authUser!.email).catch(() => {});
+  }
+
   res.status(201).json({ success: true, order: result.order });
 });
 
-apiRouter.patch('/orders/:id/status', authenticate, requireRole('ADMIN', 'MERCHANT'), (req: Request, res: Response) => {
+// Update order status with State Machine Transition Validation (Admin/Merchant only)
+apiRouter.patch('/orders/:id/status', authenticate, requireRole('ADMIN', 'MERCHANT'), validateBody(orderStatusSchema), (req: Request, res: Response) => {
   const { status } = req.body;
-  const order = db.orders.find(o => o.id === req.params.id);
-  if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
-  order.orderStatus = status;
-  db.persist();
-  res.json({ success: true, order });
+  const updateRes = db.updateOrderStatus(req.params.id, status);
+  if (!updateRes.success) {
+    return res.status(400).json({
+      error: { code: 'INVALID_TRANSITION', message: updateRes.error },
+    });
+  }
+  res.json({ success: true, order: updateRes.order });
+});
+
+// Cancel order (Permission checked & Restocks items; automatically refunds online paid orders)
+apiRouter.post('/orders/:id/cancel', authenticate, validateBody(cancelOrderSchema), async (req: AuthenticatedRequest, res: Response) => {
+  const isAdmin = req.authUser!.role === 'ADMIN' || req.authUser!.role === 'MERCHANT';
+  const result = db.cancelOrder(req.params.id, req.authUser!.id, isAdmin, req.body.reason);
+
+  if (!result.success) {
+    if (result.forbidden) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: result.error } });
+    }
+    if (result.error === 'Order not found') {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: result.error } });
+    }
+    return res.status(400).json({ error: { code: 'INVALID_ORDER_STATE', message: result.error } });
+  }
+
+  let finalOrder = result.order!;
+  // If order was already paid online, initiate refund
+  if (finalOrder.paymentStatus === 'PAID' && finalOrder.razorpayPaymentId) {
+    const refundRes = await db.processOrderRefund(finalOrder.id, req.body.reason);
+    if (refundRes.success && refundRes.order) {
+      finalOrder = refundRes.order;
+    }
+  }
+
+  res.json({ success: true, order: finalOrder });
+});
+
+// Request return (Permission checked & Delivered status only)
+apiRouter.post('/orders/:id/return', authenticate, validateBody(returnOrderSchema), (req: AuthenticatedRequest, res: Response) => {
+  const isAdmin = req.authUser!.role === 'ADMIN' || req.authUser!.role === 'MERCHANT';
+  const result = db.requestReturn(req.params.id, req.authUser!.id, isAdmin, req.body.reason);
+
+  if (!result.success) {
+    if (result.forbidden) {
+      return res.status(403).json({ error: { code: 'FORBIDDEN', message: result.error } });
+    }
+    if (result.error === 'Order not found') {
+      return res.status(404).json({ error: { code: 'NOT_FOUND', message: result.error } });
+    }
+    return res.status(400).json({ error: { code: 'INVALID_ORDER_STATE', message: result.error } });
+  }
+
+  res.json({ success: true, order: result.order });
+});
+
+// Process refund (Admin/Merchant only)
+apiRouter.post('/orders/:id/refund', authenticate, requireRole('ADMIN', 'MERCHANT'), async (req: Request, res: Response) => {
+  const reason = (req.body?.reason as string) || 'Merchant processed refund';
+  const result = await db.processOrderRefund(req.params.id, reason);
+  if (!result.success) {
+    return res.status(400).json({ error: { code: 'REFUND_FAILED', message: result.error } });
+  }
+  res.json({ success: true, order: result.order, refund: result.refund });
+});
+
+// GST Invoice HTML generation endpoint
+apiRouter.get('/orders/:id/invoice', authenticate, (req: AuthenticatedRequest, res: Response) => {
+  const order = db.getOrderById(req.params.id);
+  if (!order) return res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Order not found' } });
+
+  const isAdmin = req.authUser!.role === 'ADMIN' || req.authUser!.role === 'MERCHANT';
+  if (!isAdmin && order.userId !== req.authUser!.id) {
+    return res.status(403).json({ error: { code: 'FORBIDDEN', message: 'You do not have permission to view this invoice' } });
+  }
+
+  const html = renderInvoiceHtml(order);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.send(html);
 });
 
 // -------------------------------------------------------------
 // 7. GEMINI AI FASHION STYLIST & TOOLS (Section 4.1 in PDF)
 // -------------------------------------------------------------
-apiRouter.post('/ai/stylist', async (req: Request, res: Response) => {
+apiRouter.post('/ai/stylist', authenticate, rateLimitByUser(10, 60_000), validateBody(aiStylistSchema), async (req: AuthenticatedRequest, res: Response) => {
   const { message, sessionId } = req.body;
-  if (!message || !message.trim()) {
-    return res.status(400).json({ success: false, error: 'Message cannot be empty' });
+  try {
+    const response = await chatWithAIStylist(message, sessionId, req.authUser!.id);
+    res.json({ success: true, ...response });
+  } catch (error) {
+    console.error('AI stylist request failed:', error);
+    res.status(502).json({ success: false, error: 'AI stylist is currently unavailable. Please try again.' });
   }
-
-  const response = await chatWithAIStylist(message, sessionId);
-  res.json({ success: true, ...response });
 });
 
 // AI Semantic Search
-apiRouter.post('/ai/semantic-search', (req: Request, res: Response) => {
+apiRouter.post('/ai/semantic-search', authenticate, rateLimitByUser(20, 60_000), validateBody(aiSemanticSearchSchema), (req: Request, res: Response) => {
   const { query } = req.body;
-  const results = stylistTools.search_products({ query });
+  const results = stylistTools.search_products({ query }).slice(0, 24);
   res.json({ success: true, results });
 });
 
 // -------------------------------------------------------------
 // 8. ML EVENT LOGGING (Section 4.6 in PDF)
 // -------------------------------------------------------------
-apiRouter.post('/events', authenticate, (req: AuthenticatedRequest, res: Response) => {
-  const { eventType, payload = {} } = req.body;
+apiRouter.post('/events', authenticate, validateBody(eventSchema), (req: AuthenticatedRequest, res: Response) => {
+  const { eventType, payload } = req.body;
   const event = db.logEvent(req.authUser!.id, eventType, payload);
-  db.persist();
   res.status(201).json({ success: true, event });
 });
 
@@ -342,21 +610,17 @@ apiRouter.get('/reviews/:productId', (req: Request, res: Response) => {
   res.json({ success: true, reviews });
 });
 
-apiRouter.post('/reviews', authenticate, (req: AuthenticatedRequest, res: Response) => {
-  const { productId, rating, comment, fitFeedback = 'True to Size' } = req.body;
-  const review = {
-    id: 'rev-' + Date.now(),
+apiRouter.post('/reviews', authenticate, validateBody(reviewSchema), (req: AuthenticatedRequest, res: Response) => {
+  const { productId, rating, comment, fitFeedback } = req.body;
+  const review = db.addReview({
     productId,
     userId: req.authUser!.id,
     userName: req.authUser!.name,
-    rating: Number(rating) || 5,
-    comment: comment || '',
+    rating,
+    comment,
     verifiedPurchase: true,
     fitFeedback,
-    createdAt: new Date().toISOString(),
-  };
-  db.reviews.unshift(review);
-  db.persist();
+  });
   res.status(201).json({ success: true, review });
 });
 
@@ -413,8 +677,8 @@ apiRouter.get('/flipkart/product', async (req: Request, res: Response) => {
 });
 
 // POST /api/flipkart/sync — Import products from one category
-apiRouter.post('/flipkart/sync', authenticate, requireRole('ADMIN', 'MERCHANT'), async (req: AuthenticatedRequest, res: Response) => {
-  const { categoryId = 'clo/ash', page = 1, maxProducts = 20 } = req.body;
+apiRouter.post('/flipkart/sync', authenticate, requireRole('ADMIN', 'MERCHANT'), validateBody(flipkartSyncSchema), async (req: AuthenticatedRequest, res: Response) => {
+  const { categoryId, page, maxProducts } = req.body;
   const catMeta = FLIPKART_CATEGORIES.find(c => c.id === categoryId) || FLIPKART_CATEGORIES[0];
 
   try {
@@ -469,8 +733,8 @@ apiRouter.post('/flipkart/sync', authenticate, requireRole('ADMIN', 'MERCHANT'),
 });
 
 // POST /api/flipkart/sync-all — Sync all categories
-apiRouter.post('/flipkart/sync-all', authenticate, requireRole('ADMIN'), async (req: AuthenticatedRequest, res: Response) => {
-  const { maxPerCategory = 10 } = req.body;
+apiRouter.post('/flipkart/sync-all', authenticate, requireRole('ADMIN'), validateBody(flipkartSyncAllSchema), async (req: AuthenticatedRequest, res: Response) => {
+  const { maxPerCategory } = req.body;
   const results: Record<string, any> = {};
 
   for (const cat of FLIPKART_CATEGORIES) {
@@ -515,3 +779,30 @@ apiRouter.get('/flipkart/cache', authenticate, requireRole('ADMIN', 'MERCHANT'),
 });
 
 // (Flipkart routes defined above at line 10.)
+
+apiRouter.use((error: unknown, _req: Request, res: Response, next: NextFunction) => {
+  if (res.headersSent) return next(error);
+
+  const typedError = error as { type?: string; status?: number };
+  if (typedError.type === 'entity.too.large' || typedError.status === 413) {
+    return res.status(413).json({
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' },
+    });
+  }
+
+  if (typedError.type === 'entity.parse.failed' || error instanceof SyntaxError) {
+    return res.status(400).json({
+      error: { code: 'INVALID_JSON', message: 'Invalid JSON payload.' },
+    });
+  }
+
+  errorTracker.captureException(error, {
+    requestId: (req as any).requestId,
+    path: req.originalUrl,
+    method: req.method,
+  });
+
+  return res.status(500).json({
+    error: { code: 'INTERNAL_ERROR', message: 'Internal server error.' },
+  });
+});

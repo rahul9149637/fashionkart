@@ -1,17 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ShieldCheck,
   X,
   CreditCard,
-  Smartphone,
-  Building2,
   Banknote,
   CheckCircle2,
   AlertCircle,
-  ArrowRight,
   RefreshCw,
+  Lock,
 } from 'lucide-react';
 import { useFashionKart } from '../context/FashionKartContext';
+import { getApiErrorMessage } from '../lib/apiError';
 
 declare global {
   interface Window {
@@ -28,55 +27,51 @@ interface RazorpayModalProps {
   onSuccess: (orderId: string) => void;
 }
 
+type PaymentTab = 'online' | 'cod';
+type PaymentStep = 'select' | 'success' | 'failure';
+
 export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, onSuccess }) => {
-  const { pricing, cart, authToken, appliedCouponCode, completeOrder } = useFashionKart();
-  const [activeTab, setActiveTab] = useState<'upi' | 'card' | 'netbanking' | 'cod'>('upi');
-  
-  // UPI State
-  const [upiId, setUpiId] = useState('success@razorpay');
-  const [selectedUpiApp, setSelectedUpiApp] = useState<'gpay' | 'phonepe' | 'paytm' | 'other'>('gpay');
-
-  // Card State
-  const [cardNumber, setCardNumber] = useState('4111 1111 1111 1111');
-  const [cardExpiry, setCardExpiry] = useState('12/28');
-  const [cardCvv, setCardCvv] = useState('123');
-  const [cardHolder, setCardHolder] = useState('Rahul Sharma');
-
-  // Netbanking State
-  const [selectedBank, setSelectedBank] = useState('HDFC');
-
-  // Processing & Simulation State
+  const { pricing, cart, authToken, authUser, appliedCouponCode, completeOrder } = useFashionKart();
+  const [activeTab, setActiveTab] = useState<PaymentTab>('online');
   const [isProcessing, setIsProcessing] = useState(false);
-  const [step, setStep] = useState<'select' | 'success' | 'failure'>('select');
-  const [failureReason, setFailureReason] = useState<string>('');
+  const [step, setStep] = useState<PaymentStep>('select');
+  const [failureReason, setFailureReason] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setActiveTab('online');
+    setStep('select');
+    setIsProcessing(false);
+    setFailureReason('');
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleQuickFillUPI = (vpa: string) => {
-    setUpiId(vpa);
+  const finishSuccessfully = (orderId: string) => {
+    setStep('success');
+    setTimeout(() => onSuccess(orderId), 1200);
   };
 
-  const handleQuickFillCard = () => {
-    setCardNumber('4111 1111 1111 1111');
-    setCardExpiry('10/28');
-    setCardCvv('789');
-    setCardHolder('Rahul Sharma');
-  };
-
-  const triggerPaymentProcessing = async (method: 'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'COD') => {
+  const startCashOnDelivery = async () => {
     setIsProcessing(true);
-    if (method === 'COD') {
-      const res = await completeOrder('COD');
-      setIsProcessing(false);
-      if (res.success && res.order) {
-        setStep('success');
-        setTimeout(() => onSuccess(res.order!.id), 1200);
-      } else {
-        setFailureReason(res.message);
-        setStep('failure');
-      }
+    const result = await completeOrder('COD');
+    setIsProcessing(false);
+    if (result.success && result.order) {
+      finishSuccessfully(result.order.id);
       return;
     }
+    setFailureReason(result.message);
+    setStep('failure');
+  };
+
+  const startOnlinePayment = async () => {
+    if (!authToken) {
+      setFailureReason('Please sign in before continuing to payment.');
+      setStep('failure');
+      return;
+    }
+
+    setIsProcessing(true);
 
     try {
       const createResponse = await fetch('/api/payments/razorpay/create-order', {
@@ -90,7 +85,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
       });
       const createPayload = await createResponse.json();
       if (!createResponse.ok || !createPayload.success) {
-        throw new Error(createPayload.error || 'Unable to start Razorpay checkout');
+        throw new Error(getApiErrorMessage(createPayload, 'Unable to start Razorpay checkout'));
       }
 
       await new Promise<void>((resolve, reject) => {
@@ -114,13 +109,16 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
         name: 'FashionKart',
         description: 'FashionKart order',
         order_id: createPayload.order.id,
-        prefill: { name: cardHolder },
+        prefill: authUser
+          ? { name: authUser.name, email: authUser.email, contact: authUser.phone }
+          : undefined,
         theme: { color: '#2874F0' },
         handler: async (response: {
           razorpay_order_id: string;
           razorpay_payment_id: string;
           razorpay_signature: string;
         }) => {
+          setIsProcessing(true);
           try {
             const verifyResponse = await fetch('/api/payments/razorpay/verify', {
               method: 'POST',
@@ -129,17 +127,17 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
             });
             const verifyPayload = await verifyResponse.json();
             if (!verifyResponse.ok || !verifyPayload.success) {
-              throw new Error(verifyPayload.error || 'Payment verification failed');
+              throw new Error(getApiErrorMessage(verifyPayload, 'Payment verification failed'));
             }
-            const result = await completeOrder(method, {
+            const result = await completeOrder('RAZORPAY_UPI', {
               paymentId: response.razorpay_payment_id,
               signature: response.razorpay_signature,
               razorpayOrderId: response.razorpay_order_id,
+              order: verifyPayload.order,
             });
             if (!result.success || !result.order) throw new Error(result.message);
             setIsProcessing(false);
-            setStep('success');
-            setTimeout(() => onSuccess(result.order!.id), 1200);
+            finishSuccessfully(result.order.id);
           } catch (error) {
             setIsProcessing(false);
             setFailureReason(error instanceof Error ? error.message : 'Payment verification failed');
@@ -147,11 +145,13 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
           }
         },
       });
+
       checkout.on('payment.failed', response => {
         setIsProcessing(false);
         setFailureReason(response.error?.description || 'Payment was declined');
         setStep('failure');
       });
+
       checkout.open();
       setIsProcessing(false);
     } catch (error) {
@@ -164,8 +164,6 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-xs">
       <div className="relative w-full max-w-md overflow-hidden rounded-3xl bg-white shadow-2xl border border-slate-200/80">
-        
-        {/* Razorpay Brand Header */}
         <div className="bg-gradient-to-r from-[#0b1a30] via-[#0d2240] to-[#0b1a30] text-white px-5 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#2874F0] to-indigo-600 flex items-center justify-center font-extrabold text-white text-lg shadow-lg shadow-blue-900/40">
@@ -178,7 +176,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
                   SECURE
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">Powered by Razorpay · HMAC-SHA256 Verified</p>
+              <p className="text-xs text-slate-400 mt-0.5">Payments processed by Razorpay</p>
             </div>
           </div>
           <div className="text-right">
@@ -189,43 +187,19 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
           </div>
         </div>
 
-        {/* Modal Body */}
         {step === 'select' && (
           <div className="p-0">
-            {/* Payment Method Switcher Tabs */}
-            <div className="grid grid-cols-4 border-b border-slate-200 text-xs font-semibold bg-slate-50">
+            <div className="grid grid-cols-2 border-b border-slate-200 text-xs font-semibold bg-slate-50">
               <button
-                onClick={() => setActiveTab('upi')}
+                onClick={() => setActiveTab('online')}
                 className={`flex flex-col items-center py-3 px-2 border-b-2 transition-colors ${
-                  activeTab === 'upi'
-                    ? 'border-[#2874F0] text-[#2874F0] bg-white font-bold'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Smartphone className="w-4 h-4 mb-1" />
-                UPI / QR
-              </button>
-              <button
-                onClick={() => setActiveTab('card')}
-                className={`flex flex-col items-center py-3 px-2 border-b-2 transition-colors ${
-                  activeTab === 'card'
+                  activeTab === 'online'
                     ? 'border-[#2874F0] text-[#2874F0] bg-white font-bold'
                     : 'border-transparent text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <CreditCard className="w-4 h-4 mb-1" />
-                Cards
-              </button>
-              <button
-                onClick={() => setActiveTab('netbanking')}
-                className={`flex flex-col items-center py-3 px-2 border-b-2 transition-colors ${
-                  activeTab === 'netbanking'
-                    ? 'border-[#2874F0] text-[#2874F0] bg-white font-bold'
-                    : 'border-transparent text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <Building2 className="w-4 h-4 mb-1" />
-                Net Banking
+                Pay Online
               </button>
               <button
                 onClick={() => setActiveTab('cod')}
@@ -236,203 +210,56 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
                 }`}
               >
                 <Banknote className="w-4 h-4 mb-1" />
-                Cash on Del
+                Cash on Delivery
               </button>
             </div>
 
             <div className="p-5">
-              {/* Tab 1: UPI */}
-              {activeTab === 'upi' && (
+              {activeTab === 'online' && (
                 <div className="space-y-4">
-                  <div className="text-xs text-slate-500 font-medium">Select Instant UPI Provider:</div>
-                  <div className="grid grid-cols-3 gap-2">
-                    {[
-                      { id: 'gpay', name: 'Google Pay', icon: '🟢 GPay' },
-                      { id: 'phonepe', name: 'PhonePe', icon: '🟣 PhonePe' },
-                      { id: 'paytm', name: 'Paytm', icon: '🔵 Paytm' },
-                    ].map((app) => (
-                      <button
-                        key={app.id}
-                        type="button"
-                        onClick={() => setSelectedUpiApp(app.id as any)}
-                        className={`p-2.5 rounded-lg border text-xs font-semibold text-center transition-all ${
-                          selectedUpiApp === app.id
-                            ? 'border-[#2874F0] bg-blue-50/50 text-[#2874F0] ring-1 ring-[#2874F0]'
-                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {app.icon}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      UPI ID / VPA
-                    </label>
-                    <div className="relative">
-                      <input
-                        type="text"
-                        value={upiId}
-                        onChange={(e) => setUpiId(e.target.value)}
-                        placeholder="e.g. mobile@upi or success@razorpay"
-                        className="w-full text-xs px-3 py-2.5 border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleQuickFillUPI('success@razorpay')}
-                        className="absolute right-2 top-2 text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-semibold hover:bg-blue-100"
-                      >
-                        Auto-Fill
-                      </button>
-                    </div>
-                    <p className="text-[11px] text-slate-400 mt-1">
-                      Test simulation: Enter <code className="text-slate-700 font-bold">success@razorpay</code> for automatic approval.
-                    </p>
-                  </div>
-
-                  <div className="pt-2">
-                    <button
-                      disabled={isProcessing}
-                      onClick={() => triggerPaymentProcessing('RAZORPAY_UPI')}
-                      className="w-full py-3 bg-[#2874F0] text-white font-bold rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 text-sm shadow-md"
-                    >
-                      {isProcessing ? (
-                        <>
-                          <RefreshCw className="w-4 h-4 animate-spin" /> Verifying UPI with NPCI...
-                        </>
-                      ) : (
-                        <>Pay ₹{pricing.finalTotal.toLocaleString('en-IN')}</>
-                      )}
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* Tab 2: Cards */}
-              {activeTab === 'card' && (
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <label className="text-xs font-semibold text-slate-700">Card Number</label>
-                    <button
-                      type="button"
-                      onClick={handleQuickFillCard}
-                      className="text-[10px] text-blue-600 bg-blue-50 px-2 py-0.5 rounded font-semibold hover:bg-blue-100"
-                    >
-                      Fill Test Card
-                    </button>
-                  </div>
-
-                  <input
-                    type="text"
-                    value={cardNumber}
-                    onChange={(e) => setCardNumber(e.target.value)}
-                    placeholder="4111 1111 1111 1111"
-                    className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono tracking-wider"
-                  />
-
-                  <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">
-                        Expiry Date
-                      </label>
-                      <input
-                        type="text"
-                        value={cardExpiry}
-                        onChange={(e) => setCardExpiry(e.target.value)}
-                        placeholder="MM/YY"
-                        className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-semibold text-slate-700 mb-1">CVV</label>
-                      <input
-                        type="password"
-                        maxLength={4}
-                        value={cardCvv}
-                        onChange={(e) => setCardCvv(e.target.value)}
-                        placeholder="123"
-                        className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 font-mono"
-                      />
+                  <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-blue-950 text-xs">
+                    <div className="flex items-start gap-2">
+                      <Lock className="w-4 h-4 text-blue-600 mt-0.5 shrink-0" />
+                      <div>
+                        <p className="font-bold">Secure Razorpay Checkout</p>
+                        <p className="text-blue-700 mt-1">
+                          Choose UPI, credit/debit card, net banking, or wallet on the Razorpay payment page.
+                        </p>
+                      </div>
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Name on Card
-                    </label>
-                    <input
-                      type="text"
-                      value={cardHolder}
-                      onChange={(e) => setCardHolder(e.target.value)}
-                      placeholder="Cardholder Name"
-                      className="w-full text-xs px-3 py-2 border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500"
-                    />
+                  <div className="text-xs text-slate-600">
+                    <div className="flex justify-between py-1">
+                      <span>Order Total:</span>
+                      <span className="font-bold text-slate-900">₹{pricing.finalTotal.toLocaleString('en-IN')}</span>
+                    </div>
+                    <div className="flex justify-between py-1">
+                      <span>Payment processing:</span>
+                      <span className="text-emerald-600 font-bold">Razorpay</span>
+                    </div>
                   </div>
 
                   <button
                     disabled={isProcessing}
-                    onClick={() => triggerPaymentProcessing('RAZORPAY_CARD')}
-                    className="w-full mt-2 py-3 bg-[#2874F0] text-white font-bold rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 text-sm shadow-md"
+                    onClick={startOnlinePayment}
+                    className="w-full py-3 bg-[#2874F0] text-white font-bold rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 text-sm shadow-md disabled:opacity-60"
                   >
                     {isProcessing ? (
                       <>
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Communicating with Card Network...
+                        <RefreshCw className="w-4 h-4 animate-spin" /> Opening secure checkout...
                       </>
                     ) : (
-                      <>Pay ₹{pricing.finalTotal.toLocaleString('en-IN')}</>
+                      <>Pay ₹{pricing.finalTotal.toLocaleString('en-IN')} Securely</>
                     )}
                   </button>
                 </div>
               )}
 
-              {/* Tab 3: Net Banking */}
-              {activeTab === 'netbanking' && (
-                <div className="space-y-4">
-                  <div className="text-xs text-slate-500 font-medium">Popular Indian Banks:</div>
-                  <div className="grid grid-cols-2 gap-2">
-                    {[
-                      { id: 'HDFC', name: 'HDFC Bank' },
-                      { id: 'SBI', name: 'State Bank of India' },
-                      { id: 'ICICI', name: 'ICICI Bank' },
-                      { id: 'AXIS', name: 'Axis Bank' },
-                    ].map((b) => (
-                      <button
-                        key={b.id}
-                        type="button"
-                        onClick={() => setSelectedBank(b.id)}
-                        className={`p-3 rounded-lg border text-xs font-semibold text-left transition-all ${
-                          selectedBank === b.id
-                            ? 'border-[#2874F0] bg-blue-50 text-[#2874F0] font-bold'
-                            : 'border-slate-200 text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        {b.name}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    disabled={isProcessing}
-                    onClick={() => triggerPaymentProcessing('RAZORPAY_NETBANKING')}
-                    className="w-full py-3 bg-[#2874F0] text-white font-bold rounded-lg hover:bg-blue-600 transition-colors flex items-center justify-center gap-2 text-sm shadow-md"
-                  >
-                    {isProcessing ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin" /> Redirecting to {selectedBank}...
-                      </>
-                    ) : (
-                      <>Authorize & Pay with {selectedBank}</>
-                    )}
-                  </button>
-                </div>
-              )}
-
-              {/* Tab 4: Cash On Delivery (COD) */}
               {activeTab === 'cod' && (
                 <div className="space-y-4">
                   <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-900 text-xs">
-                    <p className="font-semibold mb-1">Cash on Delivery Verification</p>
+                    <p className="font-semibold mb-1">Cash on Delivery</p>
                     <p className="text-amber-700">
                       Pay cash or UPI directly to our delivery executive when your parcel arrives. Please keep exact change ready.
                     </p>
@@ -441,7 +268,7 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
                   <div className="text-xs text-slate-600">
                     <div className="flex justify-between py-1">
                       <span>Order Payable:</span>
-                      <span className="font-bold text-slate-900">₹{pricing.finalTotal}</span>
+                      <span className="font-bold text-slate-900">₹{pricing.finalTotal.toLocaleString('en-IN')}</span>
                     </div>
                     <div className="flex justify-between py-1">
                       <span>COD Handling Fee:</span>
@@ -451,42 +278,39 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
 
                   <button
                     disabled={isProcessing}
-                    onClick={() => triggerPaymentProcessing('COD')}
-                    className="w-full py-3 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 text-sm shadow-md"
+                    onClick={startCashOnDelivery}
+                    className="w-full py-3 bg-emerald-600 text-white font-bold rounded-lg hover:bg-emerald-700 transition-colors flex items-center justify-center gap-2 text-sm shadow-md disabled:opacity-60"
                   >
                     {isProcessing ? 'Confirming Order...' : 'Confirm Cash on Delivery Order'}
                   </button>
                 </div>
               )}
-
             </div>
           </div>
         )}
 
-        {/* Step: Success Animation */}
         {step === 'success' && (
           <div className="p-8 text-center space-y-3">
             <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto animate-bounce">
               <CheckCircle2 className="w-10 h-10" />
             </div>
-            <h3 className="text-lg font-bold text-slate-900">Payment Captured Successfully!</h3>
+            <h3 className="text-lg font-bold text-slate-900">Order Confirmed!</h3>
             <p className="text-xs text-slate-500">
-              Your signature has been cryptographically verified on the FashionKart server. Redirecting to your order confirmation...
+              Your order has been placed successfully. Redirecting to your order confirmation...
             </p>
           </div>
         )}
 
-        {/* Step: Failure Screen */}
         {step === 'failure' && (
           <div className="p-6 text-center space-y-4">
             <div className="w-12 h-12 bg-rose-100 text-rose-600 rounded-full flex items-center justify-center mx-auto">
               <AlertCircle className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Payment Could Not Be Processed</h3>
+              <h3 className="text-base font-bold text-slate-900">Payment Could Not Be Completed</h3>
               <p className="text-xs text-rose-600 mt-1 font-medium">{failureReason}</p>
               <p className="text-xs text-slate-400 mt-2">
-                No money was deducted. You can choose another payment method or retry.
+                No payment was taken. You can retry or choose Cash on Delivery.
               </p>
             </div>
             <div className="flex gap-2 pt-2">
@@ -500,22 +324,18 @@ export const RazorpayModal: React.FC<RazorpayModalProps> = ({ isOpen, onClose, o
                 onClick={() => setStep('select')}
                 className="flex-1 py-2 text-xs font-bold text-white bg-[#2874F0] rounded-lg hover:bg-blue-600"
               >
-                Retry Payment
+                Try Again
               </button>
             </div>
           </div>
         )}
 
-        {/* Razorpay Footer Trust Marker */}
         <div className="bg-slate-50 border-t border-slate-100 px-5 py-2.5 flex items-center justify-between text-[11px] text-slate-500">
           <div className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
-            <span>Secured by 256-Bit Razorpay Encryption</span>
+            <span>Secured by Razorpay</span>
           </div>
-          <button
-            onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 transition-colors"
-          >
+          <button onClick={onClose} className="text-slate-400 hover:text-slate-700 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>

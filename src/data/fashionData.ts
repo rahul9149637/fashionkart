@@ -1,4 +1,4 @@
-﻿export interface ProductVariant {
+export interface ProductVariant {
   id: string;
   sku: string;
   size: string; // Apparel: XS, S, M, L, XL, XXL. Footwear: UK 6, 7, 8, 9, 10
@@ -79,11 +79,17 @@ export interface Order {
   couponCode?: string;
   paymentMethod: 'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'COD';
   paymentStatus: 'PAID' | 'PENDING' | 'FAILED';
-  orderStatus: 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED';
+  orderStatus: 'CREATED' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED' | 'RETURN_REQUESTED' | 'RETURNED' | 'REFUNDED';
   razorpayPaymentId?: string;
   razorpayOrderId?: string;
-  estimatedDelivery: string;
-  trackingNumber: string;
+  refundId?: string;
+  refundAmount?: number;
+  refundStatus?: string;
+  invoiceNumber?: string;
+  cancelReason?: string;
+  returnReason?: string;
+  estimatedDelivery?: string;
+  trackingNumber?: string;
 }
 
 // Image helper â€” maps old local paths to production-ready Unsplash URLs

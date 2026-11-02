@@ -12,6 +12,7 @@ import {
   INITIAL_ORDERS,
 } from '../data/fashionData';
 import { ALL_PRODUCTS } from '../data/allProducts';
+import { getApiErrorMessage } from '../lib/apiError';
 
 export interface CartItemState {
   productId: string;
@@ -75,7 +76,7 @@ interface FashionKartContextType {
   initiateCheckout: () => { success: boolean; razorpayOrderId?: string; amountPaise?: number; message?: string };
   completeOrder: (
     paymentMethod: 'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'COD',
-    razorpayDetails?: { paymentId: string; signature: string; razorpayOrderId?: string }
+    razorpayDetails?: { paymentId: string; signature: string; razorpayOrderId?: string; order?: Order }
   ) => Promise<{ success: boolean; order?: Order; message: string }>;
   
   // Order Tracking Actions
@@ -124,7 +125,7 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
         body: JSON.stringify(identity.includes('@') ? { email: identity, password } : { phone: identity, password }),
       });
       const payload = await response.json();
-      if (!response.ok || !payload.success) return { success: false, message: payload.error || 'Unable to sign in.' };
+      if (!response.ok || !payload.success) return { success: false, message: getApiErrorMessage(payload, 'Unable to sign in.') };
       saveSession(payload.user, payload.token);
       showToast(`Welcome back, ${payload.user.name}.`);
       return { success: true, message: 'Signed in successfully.' };
@@ -141,7 +142,7 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
         body: JSON.stringify(details),
       });
       const payload = await response.json();
-      if (!response.ok || !payload.success) return { success: false, message: payload.error || 'Unable to create account.' };
+      if (!response.ok || !payload.success) return { success: false, message: getApiErrorMessage(payload, 'Unable to create account.') };
       saveSession(payload.user, payload.token);
       showToast('Account created successfully.');
       return { success: true, message: 'Account created successfully.' };
@@ -199,10 +200,7 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return defaultAddr ? defaultAddr.id : (addresses[0]?.id || '');
   });
 
-  const [orders, setOrders] = useState<Order[]>(() => {
-    const saved = localStorage.getItem('fk_orders_v2');
-    return saved ? JSON.parse(saved) : INITIAL_ORDERS;
-  });
+  const [orders, setOrders] = useState<Order[]>([]);
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -229,10 +227,6 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
   useEffect(() => {
     localStorage.setItem('fk_addresses_v2', JSON.stringify(addresses));
   }, [addresses]);
-
-  useEffect(() => {
-    localStorage.setItem('fk_orders_v2', JSON.stringify(orders));
-  }, [orders]);
 
   useEffect(() => {
     fetch('/api/products?limit=200')
@@ -458,12 +452,23 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
 
   const completeOrder = async (
     paymentMethod: 'RAZORPAY_UPI' | 'RAZORPAY_CARD' | 'RAZORPAY_NETBANKING' | 'COD',
-    razorpayDetails?: { paymentId: string; signature: string; razorpayOrderId?: string }
+    razorpayDetails?: { paymentId: string; signature: string; razorpayOrderId?: string; order?: Order }
   ) => {
     if (paymentMethod !== 'COD' && (!razorpayDetails?.paymentId || !razorpayDetails.signature || !razorpayDetails.razorpayOrderId)) {
       return { success: false, message: 'Payment verification details are missing.' };
     }
     if (!authToken) return { success: false, message: 'Please sign in before placing an order.' };
+
+    if (paymentMethod !== 'COD' && razorpayDetails?.order) {
+      setOrders(prev => [razorpayDetails.order!, ...prev.filter(o => o.id !== razorpayDetails.order!.id)]);
+      clearCart();
+      showToast(`Order Confirmed! Order ID: ${razorpayDetails.order.orderNumber}`);
+      return {
+        success: true,
+        order: razorpayDetails.order,
+        message: 'Order placed successfully.',
+      };
+    }
     const address = addresses.find((a) => a.id === selectedAddressId) || addresses[0];
     if (!address) {
       return { success: false, message: 'Please select a delivery address.' };
@@ -550,7 +555,7 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
       });
       const payload = await response.json();
       if (!response.ok || !payload.success || !payload.order) {
-        return { success: false, message: payload.error || 'Unable to save your order.' };
+        return { success: false, message: getApiErrorMessage(payload, 'Unable to save your order.') };
       }
       const persistedOrder = payload.order as Order;
       setProducts(updatedProducts);
@@ -568,37 +573,50 @@ export const FashionKartProvider: React.FC<{ children: React.ReactNode }> = ({ c
     }
   };
 
-  const cancelOrder = (orderId: string, reason: string) => {
-    setOrders((prev) =>
-      prev.map((ord) => {
-        if (ord.id === orderId) {
-          // Restock items
-          setProducts((currentProds) =>
-            currentProds.map((p) => {
-              const matchedItems = ord.items.filter((i) => i.productId === p.id);
-              if (matchedItems.length === 0) return p;
-              return {
-                ...p,
-                variants: p.variants.map((v) => {
-                  const mItem = matchedItems.find((i) => i.variantId === v.id);
-                  return mItem ? { ...v, stockQuantity: v.stockQuantity + mItem.quantity } : v;
-                }),
-              };
-            })
-          );
-          return {
-            ...ord,
-            orderStatus: 'CANCELLED',
-          };
-        }
-        return ord;
-      })
-    );
-    showToast(`Order cancelled. Reason: ${reason}`);
+  const cancelOrder = async (orderId: string, reason: string) => {
+    if (!authToken) {
+      showToast('Please sign in to cancel your order.');
+      return;
+    }
+    try {
+      const response = await fetch(`/api/orders/${orderId}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ reason }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        showToast(data.error?.message || data.error || 'Failed to cancel order.');
+        return;
+      }
+      setOrders(prev => prev.map(ord => ord.id === orderId ? data.order : ord));
+      showToast(`Order cancelled. Reason: ${reason}`);
+    } catch {
+      showToast('Unable to reach the server to cancel order.');
+    }
   };
 
-  const requestReturn = (orderId: string, reason: string) => {
-    showToast(`Return request initiated for Order #${orderId}: ${reason}`);
+  const requestReturn = async (orderId: string, reason: string) => {
+    if (!authToken) {
+      showToast('Please sign in to request a return.');
+      return;
+    }
+    try {
+      const response = await fetch(`/api/orders/${orderId}/return`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
+        body: JSON.stringify({ reason }),
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        showToast(data.error?.message || data.error || 'Failed to request return.');
+        return;
+      }
+      setOrders(prev => prev.map(ord => ord.id === orderId ? data.order : ord));
+      showToast(`Return requested for Order #${data.order.orderNumber}`);
+    } catch {
+      showToast('Unable to reach the server to request return.');
+    }
   };
 
   const updateOrderStatus = (orderId: string, status: Order['orderStatus']) => {

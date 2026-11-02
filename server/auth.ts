@@ -10,7 +10,7 @@ export interface AuthenticatedRequest extends Request {
 }
 
 function getAuthSecret() {
-  return process.env.AUTH_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'development-only-change-me');
+  return process.env.AUTH_SECRET || '';
 }
 
 export function hashPassword(password: string) {
@@ -33,7 +33,7 @@ function encode(value: object) {
 
 function sign(value: string) {
   const secret = getAuthSecret();
-  if (!secret) throw new Error('AUTH_SECRET is required in production');
+  if (!secret) throw new Error('AUTH_SECRET is required');
   return crypto.createHmac('sha256', secret).update(value).digest('base64url');
 }
 
@@ -55,11 +55,34 @@ export function publicUser(user: User) {
 
 export function ensureConfiguredAccounts() {
   const adminPassword = process.env.ADMIN_PASSWORD;
-  const admin = db.users.find(user => user.role === 'ADMIN');
-  if (admin && adminPassword && adminPassword.length >= 8 && !admin.passwordHash) {
-    admin.passwordHash = hashPassword(adminPassword);
-    db.persist();
+  if (!adminPassword) return;
+
+  const adminEmail = (process.env.ADMIN_EMAIL || 'admin@fashionkart.in').trim().toLowerCase();
+  let admin = db.users.find(user => user.role === 'ADMIN');
+
+  if (!admin) {
+    admin = {
+      id: 'usr-admin-1',
+      name: 'FashionKart Merchant Admin',
+      phone: '+91 98111 22233',
+      email: adminEmail,
+      role: 'ADMIN',
+    };
+    db.saveUser(admin);
   }
+
+  let changed = false;
+  if (admin.email !== adminEmail) {
+    admin.email = adminEmail;
+    changed = true;
+  }
+
+  if (!admin.passwordHash || !verifyPassword(adminPassword, admin.passwordHash)) {
+    admin.passwordHash = hashPassword(adminPassword);
+    changed = true;
+  }
+
+  if (changed) db.saveUser(admin);
 }
 
 function getBearerToken(req: Request) {
@@ -93,8 +116,8 @@ export function authenticate(req: AuthenticatedRequest, res: Response, next: Nex
     if (!session.sub || !session.role || !session.exp || session.exp < Math.floor(Date.now() / 1000)) {
       return res.status(401).json({ success: false, error: 'Session expired' });
     }
-    const user = db.users.find(candidate => candidate.id === session.sub && candidate.role === session.role);
-    if (!user) return res.status(401).json({ success: false, error: 'User not found' });
+    const user = db.findUserById(session.sub);
+    if (!user || user.role !== session.role) return res.status(401).json({ success: false, error: 'User not found' });
     req.authUser = user;
     return next();
   } catch {

@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
 import { Product } from '../../data/fashionData';
+import { getApiErrorMessage } from '../../lib/apiError';
 
 interface Message {
   id: string;
@@ -33,7 +34,7 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
   onClose,
   onSelectProduct,
 }) => {
-  const { addToCart, showToast } = useFashionKart();
+  const { addToCart, showToast, authToken } = useFashionKart();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'm-1',
@@ -44,6 +45,7 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
   ]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionId, setSessionId] = useState(() => `web-session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const quickPrompts = [
@@ -62,6 +64,10 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
   const handleSend = async (messageText?: string) => {
     const textToSend = (messageText || input).trim();
     if (!textToSend || isLoading) return;
+    if (!authToken) {
+      showToast('Please sign in to chat with the AI stylist.');
+      return;
+    }
 
     const userMsg: Message = {
       id: 'msg-' + Date.now(),
@@ -75,15 +81,15 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
     setIsLoading(true);
 
     try {
-      const sessionId = `web-session-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
       const response = await fetch('/api/ai/stylist', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
         body: JSON.stringify({ message: textToSend, sessionId }),
       });
 
       const data = await response.json();
-      if (data.success) {
+      if (response.ok && data.success) {
+        if (typeof data.sessionId === 'string') setSessionId(data.sessionId);
         setMessages(prev => [
           ...prev,
           {
@@ -95,7 +101,7 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
           },
         ]);
       } else {
-        throw new Error(data.error || 'Failed to get recommendation');
+        throw new Error(getApiErrorMessage(data, 'Failed to get recommendation'));
       }
     } catch (err) {
       setMessages(prev => [
@@ -103,7 +109,7 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
         {
           id: 'ai-err-' + Date.now(),
           sender: 'assistant',
-          text: 'Here are hand-picked trending fashion picks tailored for your look! Check these out below:',
+          text: err instanceof Error ? err.message : 'I could not reach the stylist right now. Please try again.',
           timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         },
       ]);
@@ -269,6 +275,7 @@ export const AIStylistDrawer: React.FC<AIStylistDrawerProps> = ({
             value={input}
             onChange={e => setInput(e.target.value)}
             placeholder="Ask styling tips (e.g. shoes to pair with jacket)..."
+            maxLength={1000}
             className="flex-1 bg-slate-100 text-slate-900 text-xs px-3.5 py-2.5 rounded-xl border border-transparent focus:border-indigo-500 focus:bg-white focus:outline-hidden transition-all"
           />
           <button

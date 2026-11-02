@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
@@ -6,15 +6,19 @@ import { useFashionKart } from '../../context/FashionKartContext';
 export function AdminLoginPage() {
   const { login, authUser } = useFashionKart();
   const navigate = useNavigate();
-  const [identity, setIdentity] = useState('admin@fashionkart.in');
+  const [identity, setIdentity] = useState('');
   const [password, setPassword] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
 
-  // Already logged in as admin
+  useEffect(() => {
+    if (authUser && (authUser.role === 'ADMIN' || authUser.role === 'MERCHANT')) {
+      navigate('/admin', { replace: true });
+    }
+  }, [authUser, navigate]);
+
   if (authUser && (authUser.role === 'ADMIN' || authUser.role === 'MERCHANT')) {
-    navigate('/admin', { replace: true });
     return null;
   }
 
@@ -46,7 +50,7 @@ export function AdminLoginPage() {
             <input
               value={identity}
               onChange={e => setIdentity(e.target.value)}
-              placeholder="admin@fashionkart.in"
+              placeholder="Email or phone number"
               required
               className="w-full px-4 py-3 bg-slate-800 border border-slate-700 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
             />
@@ -81,7 +85,7 @@ export function AdminLoginPage() {
           </button>
 
           <div className="text-center text-xs text-slate-500">
-            Default admin: <span className="font-mono text-slate-400">admin@fashionkart.in</span> / <span className="font-mono text-slate-400">Admin@1234</span>
+            Use the admin credentials configured on the server.
           </div>
         </form>
 

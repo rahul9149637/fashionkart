@@ -18,10 +18,13 @@ export default defineConfig(({ mode }) => {
           // Wrap apiRouter in a mini Express app so that req/res are properly
           // augmented with Express helpers (res.json, req.query, etc.) before
           // routing — Vite's connect middleware does not do this automatically.
+          const { assertRuntimeEnv } = await import('./server/env.ts');
+          assertRuntimeEnv();
+          const { applyHttpHardening } = await import('./server/http.ts');
           const express = (await import('express')).default;
           const { apiRouter } = await import('./server/apiRouter.ts');
           const apiApp = express();
-          apiApp.use(express.json());
+          applyHttpHardening(apiApp);
           apiApp.use('/', apiRouter);
           server.middlewares.use('/api', apiApp as any);
         },

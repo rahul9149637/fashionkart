@@ -1,9 +1,14 @@
 import { GoogleGenAI } from '@google/genai';
+import crypto from 'node:crypto';
 import { db } from '../db.ts';
 import { checkPincodeServiceability } from './shipping.ts';
 import { Product } from '../../src/data/fashionData.ts';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const MAX_SESSION_MESSAGES = 20;
+const MAX_SESSIONS_PER_USER = 10;
+const MAX_HISTORY_MESSAGES = 6;
+const MAX_CONTEXT_PRODUCTS = 24;
 
 let aiInstance: GoogleGenAI | null = null;
 try {
@@ -103,29 +108,56 @@ export const stylistTools = {
   },
 };
 
+function rankProducts(products: Product[]): Product[] {
+  return [...products].sort((a, b) =>
+    Number(Boolean(b.isDealOfTheDay)) - Number(Boolean(a.isDealOfTheDay)) ||
+    b.rating - a.rating ||
+    b.discountPercent - a.discountPercent,
+  );
+}
+
 // Main Stylist Chat Function (with Tool Execution & Guardrails)
-export async function chatWithAIStylist(userMessage: string, sessionId?: string) {
-  // 1. Persist conversation to chat session
-  const sid = sessionId || `session-${Date.now()}`;
-  if (!db.chatSessions.has(sid)) {
-    db.chatSessions.set(sid, {
+export async function chatWithAIStylist(userMessage: string, sessionId: string | undefined, userId: string) {
+  // 1. Persist conversation to a user-scoped chat session
+  let sid = sessionId || `session-${crypto.randomUUID()}`;
+  let session = db.chatSessions.get(sid);
+
+  if (session && session.userId !== userId) {
+    sid = `session-${crypto.randomUUID()}`;
+    session = undefined;
+  }
+
+  if (!session) {
+    const existingSessions = [...db.chatSessions.values()]
+      .filter(candidate => candidate.userId === userId)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    const sessionsToRemove = existingSessions.slice(0, Math.max(0, existingSessions.length - (MAX_SESSIONS_PER_USER - 1)));
+    for (const oldSession of sessionsToRemove) db.deleteChatSession(oldSession.id);
+
+    session = {
       id: sid,
-      userId: 'anonymous',
+      userId,
       createdAt: new Date().toISOString(),
       messages: [],
-    });
+    };
+    db.saveChatSession(session);
   }
-  const session = db.chatSessions.get(sid)!;
+
+  const history = session.messages
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map(message => `${message.role === 'user' ? 'Customer' : 'Stylist'}: ${message.content}`)
+    .join('\n');
+
   const userChatMsg = {
-    id: `msg-${Date.now()}-user`,
+    id: `msg-${crypto.randomUUID()}-user`,
     role: 'user' as const,
     content: userMessage,
     timestamp: new Date().toISOString(),
   };
   session.messages.push(userChatMsg);
 
-  // 2. Log event for AI usage analytics — use session userId if available
-  db.logEvent(session.userId || 'anonymous', 'AI_CHAT', { message: userMessage, sessionId: sid });
+  // 2. Log event for AI usage analytics
+  db.logEvent(userId, 'AI_CHAT', { message: userMessage, sessionId: sid });
 
   // 2. Extract intent & run relevant tool search
   const lowerMsg = userMessage.toLowerCase();
@@ -139,21 +171,24 @@ export async function chatWithAIStylist(userMessage: string, sessionId?: string)
   } else if (lowerMsg.includes('jacket') || lowerMsg.includes('denim') || lowerMsg.includes('men') || lowerMsg.includes('winter')) {
     recommendedProducts = db.products.filter(p => p.category === 'Men' || p.category === 'Casual Wear');
   } else {
-    // Default highlight top deals
-    recommendedProducts = db.products.filter(p => p.isDealOfTheDay || p.isFeatured || p.isNewArrival).slice(0, 3);
+    recommendedProducts = db.products.filter(p => p.isDealOfTheDay || p.isFeatured || p.isNewArrival);
   }
+
+  recommendedProducts = rankProducts(recommendedProducts);
 
   // Fallback products if none matched
   if (recommendedProducts.length === 0) {
-    recommendedProducts = db.products.slice(0, 3);
+    recommendedProducts = rankProducts(db.products);
   }
+
+  const contextProducts = recommendedProducts.slice(0, MAX_CONTEXT_PRODUCTS);
 
   let aiReplyText = '';
 
   // 3. Call Gemini Model with store context & guardrails
   if (aiInstance) {
     try {
-      const catalogContext = db.products.map(p =>
+      const catalogContext = contextProducts.map(p =>
         `- [${p.id}] ${p.title} by ${p.brand} (Category: ${p.category}, Gender: ${p.gender}, MRP: ₹${p.basePrice}, Discount: ${p.discountPercent}%, Selling Price: ₹${Math.round(p.basePrice * (1 - p.discountPercent / 100))}). Sizes: ${p.variants.map(v => v.size).join(', ')}`
       ).join('\n');
 
@@ -169,7 +204,7 @@ ${catalogContext}
 
       const response = await aiInstance.models.generateContent({
         model: 'gemini-2.5-flash',
-        contents: `${systemPrompt}\n\nCustomer: ${userMessage}\n\nStylist Kartik:`,
+        contents: `${systemPrompt}\n\n${history ? `Recent conversation:\n${history}\n\n` : ''}Customer: ${userMessage}\n\nStylist Kartik:`,
       });
 
       aiReplyText = response.text || '';
@@ -180,26 +215,28 @@ ${catalogContext}
 
   // Fallback response if Gemini is not responding or network is offline
   if (!aiReplyText) {
-    const itemNames = recommendedProducts.map(p => `• **${p.title}** (₹${Math.round(p.basePrice * (1 - p.discountPercent / 100))})`).join('\n');
+    const itemNames = contextProducts.slice(0, 3).map(p => `• **${p.title}** (₹${Math.round(p.basePrice * (1 - p.discountPercent / 100))})`).join('\n');
     aiReplyText = `Namaste! Here are the perfect hand-picked recommendations from FashionKart for your request:\n\n${itemNames}\n\nThese pair effortlessly with your style and are in stock right now for fast delivery! Tap any item below to view details or add directly to your cart.`;
   }
 
   // 4. Persist assistant reply to session
   const assistantMsg = {
-    id: `msg-${Date.now()}-assistant`,
+    id: `msg-${crypto.randomUUID()}-assistant`,
     role: 'assistant' as const,
     content: aiReplyText,
     timestamp: new Date().toISOString(),
-    recommendedProductIds: recommendedProducts.map(p => p.id),
+    recommendedProductIds: contextProducts.slice(0, 3).map(p => p.id),
   };
   session.messages.push(assistantMsg);
-  // Keep session to last 50 messages and persist
-  if (session.messages.length > 50) session.messages = session.messages.slice(-50);
-  db.persist();
+  // Keep session history bounded and persist
+  if (session.messages.length > MAX_SESSION_MESSAGES) {
+    session.messages = session.messages.slice(-MAX_SESSION_MESSAGES);
+  }
+  db.saveChatSession(session);
 
   return {
     reply: aiReplyText,
-    recommendedProducts: recommendedProducts.slice(0, 3),
+    recommendedProducts: contextProducts.slice(0, 3),
     sessionId: sid,
     timestamp: new Date().toISOString(),
   };

@@ -184,7 +184,7 @@ export function MobileProvider({ children }: { children: React.ReactNode }) {
       id: `mobile-${Date.now()}`,
       orderNumber: `MOBILE-${Date.now()}`,
       createdAt: new Date().toISOString(),
-      shippingAddress: defaultAddress,
+      shippingAddress: { ...defaultAddress, phoneNumber: user?.phone || defaultAddress.phoneNumber },
       items,
       subtotalAmount: pricing.subtotal,
       discountAmount: pricing.discount,

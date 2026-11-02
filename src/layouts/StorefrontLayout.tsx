@@ -3,13 +3,48 @@ import { Outlet, Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Search, ShoppingBag, Heart, User, Menu, X, ChevronDown,
   Sparkles, MapPin, Truck, RefreshCw, ShieldCheck, Phone,
-  Mail, Instagram, Twitter, Facebook, Youtube, CheckCircle2,
+  Mail, CheckCircle2,
 } from 'lucide-react';
 import { useFashionKart } from '../context/FashionKartContext';
 import { AIStylistDrawer } from '../components/ai/AIStylistDrawer';
 import { RazorpayModal } from '../components/RazorpayModal';
 import { LegalModal } from '../components/legal/LegalModal';
 import { Product } from '../data/fashionData';
+
+type FooterLink = { label: string; to?: string; href?: string };
+
+const FOOTER_SECTIONS: { title: string; links: FooterLink[] }[] = [
+  {
+    title: 'Shop',
+    links: [
+      { label: 'Men', to: '/products?gender=Men' },
+      { label: 'Women', to: '/products?gender=Women' },
+      { label: 'Ethnic Wear', to: '/products?category=Ethnic+Wear' },
+      { label: 'Sneakers', to: '/products?category=Sneakers' },
+      { label: 'Footwear', to: '/products?category=Footwear' },
+      { label: 'Casual Wear', to: '/products?category=Casual+Wear' },
+    ],
+  },
+  {
+    title: 'Help',
+    links: [
+      { label: 'Track Order', to: '/account' },
+      { label: 'Returns & Exchanges', to: '/account' },
+      { label: 'Contact Us', href: 'mailto:support@fashionkart.in' },
+      { label: 'FAQs', href: 'mailto:support@fashionkart.in?subject=FAQ' },
+    ],
+  },
+  {
+    title: 'Company',
+    links: [
+      { label: 'About FashionKart', to: '/' },
+      { label: 'Careers', href: 'mailto:careers@fashionkart.in' },
+      { label: 'Press', href: 'mailto:press@fashionkart.in' },
+      { label: 'Affiliate Program', href: 'mailto:partners@fashionkart.in' },
+      { label: 'Sustainability', href: 'mailto:support@fashionkart.in?subject=Sustainability' },
+    ],
+  },
+];
 
 const NAV_CATEGORIES = [
   { label: 'Men',        path: '/products?gender=Men' },
@@ -66,18 +101,13 @@ export function StorefrontLayout() {
       {/* ── Top announcement bar ── */}
       <div className="bg-slate-900 text-white py-2 px-4 text-center text-xs font-medium tracking-wide hidden sm:flex items-center justify-between">
         <div className="flex items-center gap-4 text-slate-400">
-          <span className="flex items-center gap-1.5"><Phone className="w-3 h-3" /> +91 98765 43210</span>
-          <span className="flex items-center gap-1.5"><Mail className="w-3 h-3" /> support@fashionkart.in</span>
+          <a href="tel:+919876543210" className="flex items-center gap-1.5 hover:text-white"><Phone className="w-3 h-3" /> +91 98765 43210</a>
+          <a href="mailto:support@fashionkart.in" className="flex items-center gap-1.5 hover:text-white"><Mail className="w-3 h-3" /> support@fashionkart.in</a>
         </div>
         <span className="flex items-center gap-1.5">
           <Truck className="w-3.5 h-3.5 text-amber-400" />
           Free delivery on orders above ₹999 · Use code <strong className="font-mono text-amber-300 ml-1">FASHION200</strong> for ₹200 off
         </span>
-        <div className="flex items-center gap-3 text-slate-400">
-          <a href="#" className="hover:text-white"><Instagram className="w-3.5 h-3.5" /></a>
-          <a href="#" className="hover:text-white"><Twitter className="w-3.5 h-3.5" /></a>
-          <a href="#" className="hover:text-white"><Facebook className="w-3.5 h-3.5" /></a>
-        </div>
       </div>
 
       {/* ── Main header ── */}
@@ -267,24 +297,18 @@ export function StorefrontLayout() {
             <p className="text-xs text-slate-400 leading-relaxed mb-4">
               India's premium fashion destination — kurtas, denim, sneakers, ethnic wear and more, delivered fast.
             </p>
-            <div className="flex items-center gap-3">
-              <a href="#" className="w-8 h-8 bg-slate-800 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors"><Instagram className="w-4 h-4" /></a>
-              <a href="#" className="w-8 h-8 bg-slate-800 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors"><Twitter className="w-4 h-4" /></a>
-              <a href="#" className="w-8 h-8 bg-slate-800 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors"><Facebook className="w-4 h-4" /></a>
-              <a href="#" className="w-8 h-8 bg-slate-800 rounded-lg flex items-center justify-center hover:bg-blue-600 transition-colors"><Youtube className="w-4 h-4" /></a>
-            </div>
           </div>
-          {[
-            { title: 'Shop', links: ['Men', 'Women', 'Ethnic Wear', 'Sneakers', 'Footwear', 'Casual Wear'] },
-            { title: 'Help', links: ['Track Order', 'Returns & Exchanges', 'Size Guide', 'Contact Us', 'FAQs'] },
-            { title: 'Company', links: ['About FashionKart', 'Careers', 'Press', 'Affiliate Program', 'Sustainability'] },
-          ].map(section => (
+          {FOOTER_SECTIONS.map(section => (
             <div key={section.title}>
               <h4 className="text-sm font-extrabold text-white mb-4 uppercase tracking-wider">{section.title}</h4>
               <ul className="space-y-2">
                 {section.links.map(link => (
-                  <li key={link}>
-                    <a href="#" className="text-xs text-slate-400 hover:text-white transition-colors">{link}</a>
+                  <li key={link.label}>
+                    {link.to ? (
+                      <Link to={link.to} className="text-xs text-slate-400 hover:text-white transition-colors">{link.label}</Link>
+                    ) : (
+                      <a href={link.href} className="text-xs text-slate-400 hover:text-white transition-colors">{link.label}</a>
+                    )}
                   </li>
                 ))}
               </ul>

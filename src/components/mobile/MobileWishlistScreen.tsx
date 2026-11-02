@@ -1,4 +1,4 @@
-﻿import React from 'react';
+import React from 'react';
 import { Heart, Trash2, ShoppingBag, Star, Sparkles } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
 import { Product } from '../../data/fashionData';
@@ -23,7 +23,7 @@ export const MobileWishlistScreen: React.FC<MobileWishlistScreenProps> = ({
         </div>
         <h3 className="font-extrabold text-slate-800 text-lg">Your Wishlist is Empty</h3>
         <p className="text-xs text-slate-400 mt-2 max-w-xs leading-relaxed">
-          Tap the â™¡ icon on any product to save it here for later.
+          Tap the ♡ icon on any product to save it here for later.
         </p>
         <button
           onClick={() => onNavigateTab('home')}
@@ -111,13 +111,13 @@ export const MobileWishlistScreen: React.FC<MobileWishlistScreenProps> = ({
                   <div className="mt-2">
                     <div className="flex items-baseline gap-1.5">
                       <span className="font-extrabold text-sm text-slate-900 tabular-nums">
-                        â‚¹{effectivePrice.toLocaleString('en-IN')}
+                        ₹{effectivePrice.toLocaleString('en-IN')}
                       </span>
                       <span className="text-[10px] text-slate-400 line-through tabular-nums">
-                        â‚¹{prod.basePrice.toLocaleString('en-IN')}
+                        ₹{prod.basePrice.toLocaleString('en-IN')}
                       </span>
                     </div>
-                    <span className="text-[10px] text-emerald-600 font-extrabold">Save â‚¹{savings}</span>
+                    <span className="text-[10px] text-emerald-600 font-extrabold">Save ₹{savings}</span>
                   </div>
                 </div>
 

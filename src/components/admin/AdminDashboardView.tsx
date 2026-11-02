@@ -27,6 +27,7 @@ import {
   Loader,
 } from 'lucide-react';
 import { useFashionKart } from '../../context/FashionKartContext';
+import { getApiErrorMessage } from '../../lib/apiError';
 import { Order, Product } from '../../data/fashionData';
 import { AddProductModal } from './AddProductModal';
 
@@ -95,7 +96,7 @@ export const AdminDashboardView: React.FC = () => {
           .then(d => { if (d.success) window.location.reload(); })
           .catch(() => {});
       } else {
-        setFkError(data.error || 'Sync failed');
+        setFkError(getApiErrorMessage(data, 'Sync failed'));
       }
     } catch (err) {
       setFkError(err instanceof Error ? err.message : 'Network error');
@@ -119,7 +120,7 @@ export const AdminDashboardView: React.FC = () => {
         setFkResult(data);
         setTimeout(() => window.location.reload(), 1500);
       } else {
-        setFkError(data.error || 'Sync-all failed');
+        setFkError(getApiErrorMessage(data, 'Sync-all failed'));
       }
     } catch (err) {
       setFkError(err instanceof Error ? err.message : 'Network error');
