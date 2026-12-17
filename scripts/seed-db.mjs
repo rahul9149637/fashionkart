@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import path from 'node:path';
 import { runMigrations } from '../server/db/migrations.ts';
-import { ALL_PRODUCTS } from '../src/data/allProducts.ts';
+import { DEMO_PRODUCTS } from '../src/data/demoCatalog.ts';
 import { INITIAL_COUPONS, INITIAL_ADDRESSES } from '../src/data/fashionData.ts';
 import { sanitizeProductImages } from '../server/db/migrations.ts';
 
@@ -61,7 +61,7 @@ export function seedDatabase(options = {}) {
     let productCount = 0;
     let variantCount = 0;
 
-    for (const p of ALL_PRODUCTS) {
+    for (const p of DEMO_PRODUCTS) {
       const sanitizedImages = sanitizeProductImages(p.images, p.category);
       insertProduct.run(
         p.id,
@@ -113,9 +113,9 @@ export function seedDatabase(options = {}) {
 
     store.exec('COMMIT;');
 
-    const totalProducts = (store.prepare('SELECT COUNT(*) as count FROM products').get() as any).count;
-    const totalVariants = (store.prepare('SELECT COUNT(*) as count FROM product_variants').get() as any).count;
-    const totalCoupons = (store.prepare('SELECT COUNT(*) as count FROM coupons').get() as any).count;
+    const totalProducts = store.prepare('SELECT COUNT(*) as count FROM products').get().count;
+    const totalVariants = store.prepare('SELECT COUNT(*) as count FROM product_variants').get().count;
+    const totalCoupons = store.prepare('SELECT COUNT(*) as count FROM coupons').get().count;
 
     console.log(`Seeding complete:`);
     console.log(` - Products: ${totalProducts}`);

@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { SCHEMA_SQL } from './schema.ts';
-import { ALL_PRODUCTS } from '../../src/data/allProducts.ts';
+import { DEMO_PRODUCTS } from '../../src/data/demoCatalog.ts';
 import { INITIAL_COUPONS, INITIAL_ADDRESSES, INITIAL_ORDERS, Product, Coupon, Address, Order } from '../../src/data/fashionData.ts';
 import type { User, Review, MLEvent } from '../db.ts';
 
@@ -165,7 +165,7 @@ function importLegacyState(store: DatabaseSync): void {
 
   // 3. Products & Variants
   const productsRow = read.get('products') as { value?: string } | undefined;
-  const products: Product[] = productsRow?.value ? JSON.parse(productsRow.value) : ALL_PRODUCTS;
+  const products: Product[] = productsRow?.value ? JSON.parse(productsRow.value) : DEMO_PRODUCTS;
   const insertProduct = store.prepare(
     `INSERT OR IGNORE INTO products (
       id, title, slug, brand, category, gender, description, base_price, discount_percent,
@@ -389,7 +389,7 @@ function seedInitialData(store: DatabaseSync): void {
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   );
 
-  for (const p of ALL_PRODUCTS) {
+  for (const p of DEMO_PRODUCTS) {
     const sanitizedImages = sanitizeProductImages(p.images, p.category);
     insertProduct.run(
       p.id,
